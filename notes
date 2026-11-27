@@ -1,78 +1,109 @@
 #!/bin/bash
 #reference table for quicknotes similar to tldr but for specific function calls
 #Author: Will Russell (Scotchman0)
-#Version: 5.2
-#Patch date: 6/16/21
+#Version: 6.0-pre-release
+#Patch date: 11/26/26
+#patch updates: Added note folder handling and subdirectory navigation
 
 #basic usage: notes [option] [argument]
 #options listed below in -h case segment
 #arguments are always strings (add quotes for more specific searches or when adding a space between filenames/greps)
 #will cat the contents of matching file entry in neighboring ~/bin/reference dir
 
-
+## OBJECTIVES: add folder structure handling methods
 
 ########################################################################################
 
 #first time run block:
 
 example_note_gen () {
-  #setting up ~/my-notes/example document with some general syntax help
-  echo "" >> ~/my-notes/example
-  echo "welcome to notes!" >> ~/my-notes/example
-  echo "note's options are modifiable in the ~/notes.conf file" >> ~/my-notes/example
-  echo "by default, notes opens with 'CAT', but you can use 'LESS' or other text programs"  >> ~/my-notes/example
-  echo ""  >> ~/my-notes/example
-  echo "ways to get started with notes:"  >> ~/my-notes/example
-  echo "you can create a new note with 'notes -n <note_name>" >> ~/my-notes/example
-  echo "get information about notes with notes -h" >> ~/my-notes/example
-  echo "and grep for strings inside your notes with 'notes -g <string>" >> ~/my-notes/example
-  echo "feel free to check the wiki for more data, discussions." >> ~/my-notes/example
-  echo "have fun with notes!" >> ~/my-notes/example
-  echo "" >> ~/my-notes/example
-  echo "to see how this works, try 'notes -g query'" >> ~/my-notes/example
-  echo "notes also supports tab completion and therefore you can type 'notes e<tab>'" >> ~/my-notes/example
-  echo "to suggest 'example'" >> ~/my-notes/example
-  echo "be advised however you need to have this enabled (see readme) by appending your" >> ~/my-notes/example
-  echo "bashrc profile with: '. ~/.notes.conf" >> ~/my-notes/example
-  echo "in addition, you will need to restart your shell session to have it populate" >> ~/my-notes/example
-  echo "" >> ~/my-notes/example
-  echo "and finally, try notes -n 'my_note' (default: VIM), you can edit this" >> ~/my-notes/example
-  echo "by opening ~/.notes.conf and change the 'editor=' to NANO, xdg-open, subl" >> ~/my-notes/example
-  echo "which should open in your default text program, takes commands as args" >> ~/my-notes/example
+# setting up ~/my-notes/example document with some general syntax help
+# only called during first_run so as not to repeatedly re-touch this file or overwite paths later.
+cat <<'EOF' > ./testfile.txt
+
+welcome to notes!
+note's options are modifiable in the ~/notes.conf file, which can be edited or changed with `notes --settings`
+by default, notes opens with `$cat`, but you can use `$less` or other text programs including libreoffice or sublimetext to edit or view your files.
+
+Here are a few ways to get started with notes:
+First - check the help screen: `notes --help` for usage commands
+
+You can edit an existing note or create a new note with `notes -n|--new|-e|--edit <note_name>`. If the file with that name exists,
+it will be opened in the editor, otherwise a new file with that name will be created.
+The default editor is `vi` for compatability - but this can be changed in the settings to your preferred writing tool accessible in your path.
+
+You can grep for strings you've written in your notes with some trailing contexts - accepts quoted strings:
+To see an example of how this works - try the command: `notes -g query`.
+Which grants you two lines of additional output in the log
+along with the file name so you can find this file again where the string was matched.
+
+You can also search for notes that include the string without all the text - try the command: `notes -k testlog`
+which should return the name of this file as it's the only one with that word in it so far.
+
+Notes supports tab autocompletion and therefore you can tab complete note name commands (in refreshed shell sessions) like:
+notes e<tab> --autocompletes to--> "notes example"
+
+List all your notes with `notes -l|--list`
+
+In order to enable autocompletion, you must add to your bashrc profile (or other shell profile) the following line:
+`. ~/.notes.conf` to source the notes config file and then restart the shell session.
+
+Feel free to modify this file with `notes -e example` or delete it with `notes -d example` and have fun using notes
+Don't forget you can modify the options at any time with `notes --settings`
+
+Thanks for using notes!
+EOF
+
+
 }
 
 first_run() {
-  #generate initial conf file + default values for editing later (but will still work if
-  #user cancels script at this point)
-  touch ~/.notes.conf
-  mkdir ~/my-notes
-  echo "#!/bin/bash" >> ~/.notes.conf
-  echo "#notes app default settings:" >> ~/.notes.conf
-  echo "#changing the below values will modify the 'notes' command behavior" >> ~/.notes.conf
-  echo "mypath=~/my-notes #where you will save notes for query (leave out the trailing slash)" >> ~/.notes.conf
-  echo "myeditor=vi #default editor for creating new notes with -n option" >> ~/.notes.conf
-  echo "myreader=cat #cat is default, can change to any other view option like less|subl|glow|<your_reader_app> - accepts quoted commands" >> ~/.notes.conf
-  echo 'pathlength="$(echo $mypath/ | wc -m)" #trims the start of the path so that -k only shares filenames' >> ~/.notes.conf
-  echo 'notes_extension= #left blank (default) can update a default for easy export - accepts .md|.log|.txt|etc' >> ~/.notes.conf
-  echo '#the note_extension can also be left blank, it is not required to set a filetype for notes to read data by default' >> ~/.notes.conf
-  echo "#the below line is used for auto-completion with tabbing. to enable this feature add the line:" >> ~/.notes.conf
-  echo "# '. ~/.notes.conf' to the bottom of your ~/.bashrc or ~/.zshrc file" >> ~/.notes.conf
+# generate initial conf file + default values for editing later (but will still work if user cancels script at this point)
 
-  #this reference allows auto-tabbing when referenced by bash profile. is surprisingly difficult to echo this into a file
-  #therefore split it up into separate parsable bits.
-  complete1='complete -W "$(q=($mypath/*); '
-  complete2="sed 's@\.md @ @g' "
-  complete3='<<<${q[@]##*/})" notes'
-    echo "${complete1}${complete2}${complete3}" >> ~/.notes.conf
+touch ~/.notes.conf
+mkdir ~/my-notes
+
+cat <<'EOF' > ~/.notes.conf
+# Notes configuration file (can be edited directly or with `notes --settings`)
+# changing the below values will modify the 'notes' command behavior
+
+---------VARIABLE DEFINITIONS--------
+
+# Default Directory for Notes storage (leave out trailing slash on target dir):
+mypath=~/my-notes
+
+# Default editor for creating new notes with -n option (set to vi for most common compatability but accepts any file editor in your path)
+# examples: vi, vim, nano, subl, libreoffice
+myeditor=vi
+
+# Default Display handler (How do you want your notes to be presented to you for viewing?)
+# examples: cat, less, more, glow, firefox
+myreader=cat
+
+# Default Filetype extension: (accepts .md|.log|.txt etc) Set to null by default so files are easier to call)
+notes_extension=''
+
+# Default notes display behavior - trims the start of the path when reporting file names with '-k'
+# set to '' (null) to have notes print the full filepath of the file instead.
+pathlength="$(echo $mypath/ | wc -m)"
+
+------Do Not Modify These Lines-----
+# the below line is used for auto-completion with tabbing. to enable this feature add the line:
+# '. ~/.notes.conf' to the bottom of your ~/.bashrc or ~/.zshrc file
+
+complete -W "$(q=($mypath/*); sed 's@\.md @ @g' <<<${q[@]##*/})" notes
+------Do Not Modify These Lines-----
+
+EOF
+
   
 
-  #placing this inside the first_run function means it hopefully shouldn't overwrite 'example' every time
+# placing this inside the first_run function means it shouldn't overwrite the note: 'example' every time
   EXAMPLE_NOTE=~/my-notes/example
 if [ ! -f "$EXAMPLE_NOTE" ]; then
    example_note_gen
    echo "created an initial setup note in ~/my-notes/example"
 fi
-
 }
 
 
@@ -101,9 +132,9 @@ auto_complete() {
 
 #checks to see if conf file exists, if it doesn't - assumes program has never been launched before, spins up defaults and
 #sets up ~/my-notes folder for library + places an 'example' doc in the folder
-FILENAME=~/.notes.conf #define conf
+CONFIG=~/.notes.conf #define conf
 
-if [ ! -f "$FILENAME" ]; then
+if [ ! -f "$CONFIG" ]; then
    first_run
    auto_complete
    echo "establishing default settings in ~/.notes.conf and creating default save directory in ~/my-notes"
@@ -122,39 +153,37 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
       echo "$package - your local library of quick notes"
       echo " "
       echo "notes are currently being saved in $mypath"
-      echo "$package [options] [arguments]"
-      echo "configuration settings managed in ~/.notes.conf"
+      echo "$package {options} [arguments]"
       echo "configuration settings managed in ~/.notes.conf"
       echo "change options can be set by running 'notes --settings' or manually editing this file"
       echo " "
       echo "USAGE:"
       echo " "
-      echo "notes {options} {target-note-name}"
+      echo "$package {options} [target-note-name]"
+      echo "[target-note-name] is always a string"
       echo " "
       echo "OPTIONS:"
       echo ""
-      echo " settings                  opens the ~/.notes.conf file for modification"
       echo " -h, --help                show brief help"
-      echo " -l, --list= LIST NOTES    list all note titles (tab doesn't populate until next shell launch)"
-      echo " -g, --grep=GREP STRING    greps match + 2 lines following in library (-i is enabled so not exact match)"
+      echo " -l, --list                list all note titles (tab doesn't populate until next shell launch)"
+      echo " -g, --grep                greps quoted string match + 2 lines appended output (uses '-i' option by default)"
       echo " -k, --search              searches for string match (use quotes) and displays note titles with positive hit"
-      echo " -n, --new=NEW NOTE/edit   opens $myeditor in ${mypath}/<note_name> (sets a filetype extension if set in settings)"
+      echo " -n, --new                 opens $myeditor in ${mypath}/<note_name> (sets a filetype extension if set in settings)"
       echo " -e, --edit                opens $myeditor in ${mypath}/<note_name> but does not append a filetype extension"
       echo " -d, --delete              deletes note: notes -d <note_name> --> (ask to confirm=true)"
       echo " -d! --delete!             delete without asking: notes -d! <notename>  --> (deleted)" 
-      echo " -p  --print | print       prints content of note directly to stdout instead of opening it with a reader for copy/paste"
+      echo " -p  --print | print       prints content of note directly to stdout via 'cat' for copy/paste from the shell"
       echo "     --settings            opens the settings panel and allows modification of the default configuration/experience"
       echo " "
-      echo "{target-note-name}: (always a string)"
       echo " "
       echo "example usage:"
       echo " "
       echo "$package example #print the content of the note named 'example to stdout (or open with less, if configured in settings)"
-      echo "$package a + <tab> # lists note names starting with the letter 'a' (if you've enabled autocompletion)"
       echo "$package -g welcome #greps for existing notes with the word 'welcome' + two subsequent lines for context and the note name"
       echo "$package -n new_note # runs $myeditor at ${mypath}/new_note"
       echo ""
-      echo "try the command: 'notes example'"
+      echo "to enable autocompletion, add the line: '. ~/.notes.conf' to your bashrc profile"
+      echo "to learn more, try the command: 'notes example'"
       echo ""
       exit 0
       ;;
