@@ -20,11 +20,23 @@ notes -v|--visual (open up a separate handler for highlighting folders and files
 
 #/// PLANNING CASE UPDATE BLOCK FOR CHANGES///#
 
-okay so - initial 'notes' should launch the same as it ever did - interactive mode should be a choice?
+okay so - initial 'notes' should launch the same as it ever did - interactive mode should be an optional mode - it should not launch into this config
+unless selected directly - OR, with no options presented (which currently does nothing)
+
 notes -i|--interactive
+notes ??
 
 Launches into the first menu - which will be directory handling and pathing maybe?
 If there is no subdirectories list all the notes in the directory and offer to create a dir?
 ~~~
-Notes menu: folder management?
+Notes - interactive mode
 ~~~
+
+
+
+
+
+
+## SYNTAX DETAILS RELATING TO THE FOLDER SELECT OPTIONS ##
+
+1. Define color profiles:
