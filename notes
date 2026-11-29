@@ -9,6 +9,8 @@
 #options listed below in -h case segment
 #arguments are always strings (add quotes for more specific searches or when adding a space between filenames/greps)
 #will cat the contents of matching file entry in neighboring ~/bin/reference dir
+# thank you to https://unix.stackexchange.com/questions/715893/bash-completely-cli-interactive-menu for 
+# interactive handling routing and selection config examples 
 
 ## OBJECTIVES: add folder structure handling methods
 
