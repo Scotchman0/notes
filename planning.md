@@ -40,3 +40,55 @@ Notes - interactive mode
 ## SYNTAX DETAILS RELATING TO THE FOLDER SELECT OPTIONS ##
 
 1. Define color profiles:
+
+
+
+    -del-project|--delete-project|--rmdir)
+    	# TODO - implement project deletion
+    	# evaluate if directory is clear - if it is - ask to delete folder, if it is not, inform notes need to be moved
+      ;;
+    -mv|--move|--mv)
+    	# TODO - Implement note migration/organizing
+    	# confirm target note name, destination folder, execute move
+      ;;
+    -d!|--delete!) #delete without asking (DANGEROUS)
+    	#TODO - FIX THIS FUNCTION (NOT WORKING)
+
+
+
+# TODO:
+- implement folders (COMPLETE)
+- implement search and grep strings with folder handling (COMPLETE)
+- implement PRINT with folder handling (COMPLETE)
+- implemnet version mapping and patch updates rather than manual cleanup/install between versions (COMPLETE) - patch_handler added
+- validate RELEASE and notes_version patching (COMPLETE)
+- implement -d! (COMPLETE) (super dangerous - legacy function, left alone to avoid breaking workflows)
+
+- implement -del-project (COMPLETE)
+- implment -mv for note management between projects
+- merge test.sh with local notes build
+- implement project auto-tabbing from DEFAULT dir and PROJECTS
+
+
+### FUTURE RELEASE planning...
+# recyling bin?
+- change -d and -d! to move to ~/trash/ instead of deleting permanently (perhaps a local trash folder for recovery?)
+~~~
+recycling_bin() {
+	# create a recovery dir for deleted notes
+	if [ -d $mypath/.recycling ]
+	then
+		mkdir $mypath/.recycling
+	fi
+}
+# would want to set a 10d retention handler for deleting files in there older than 10d old but give users an option to yank back from the void
+# or - no handler at all -indefinite storage, but I expect this will cause problems with search strings showing up from the trash...
+# could move stuff to /tmp/ instead maybe?
+currently notes uses `rm` - which has no recourse if purged. It's straight gone. 
+~~~
+
+# interactive mode/menuing:
+- implement interactive folder handling and decide on menuing architecture (maybe save for 6.0.2?) Feature planning?
+~~~
+this will require some significant planning - if I can get it off the ground before 6.0.1 I'll include, otherwise future patch.
+~~~
