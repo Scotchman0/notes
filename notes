@@ -167,30 +167,6 @@ patch_handler(){
 fi
 }
 
-auto_complete() {
-  # #would you like to enable tab completion?
-  echo "would you like to enable tab completion? (recommended) (y/n)" 
-  read option
-  case $option in
-    y|Y) clear
-         echo "in a separate terminal window run the following line to append your ~/.bashrc or ~/.zshrc profile"
-         echo ""
-         echo 'echo ". ~/.notes.conf" >> ~/.bashrc'
-         echo ""
-         echo "this will reference the conf file where a completion line is ready formatted for tab completion on shell launch"
-         echo "press return when ready to continue (then close/open a new shell)"
-         echo "it is advised to establish an alias for $package that includes a source of this file as well for project management"
-         echo 'alias notes="source ~/.notes.conf && notes"'
-         read placeholder
-         EOF
-         clear
-      ;;
-    n|N) echo "no worries, you can always complete later - see 'notes --help' or readme on how to append your bashrc with correct syntax"
-      ;;
-    *) echo "non y/n answer received, defaulting to no change"
-      ;;
-    esac
-}
 
 reload_autotab() {
   #function that exists only to instruct to re-load the config file without exiting the session
@@ -305,13 +281,13 @@ OPTIONS:
     # print version settings:
     $package -v
     
-    to enable autocompletion, add the line: '. ~/.notes.conf' to your bashrc profile
+    to enable autocompletion, add the following lines to your ~/.bashrc profile:
+    ~~~
+    . ~/.notes.conf
+    alias $package='. ~/.notes.conf && $package'
+    ~~~
 
-    $package will auto-reference note directories 
-    echo "to refresh automatically set up aliasing by adding this line to your ~/.bashrc file to reference $package with a context reload first:"
-    echo "alias $package='. ~/.notes.conf && $package'"
-
-    to learn more, try the command: 'notes example'
+    to learn more, try the command: 'notes example' or review the readme.md file
 
 EOF
 }
@@ -321,14 +297,23 @@ EOF
 
 #######================ */ END FUNCTION BLOCKS ================#######
 
-
 #determine if we've ever launched notes before - if we haven't peform first-time setup:
-if [ ! -f "$CONFIG" ]; then
-   first_run
-   auto_complete
-   echo "establishing default settings in ~/.notes.conf and creating default save directory in ~/my-notes"
-   echo ""
-   echo "try notes -h or 'notes example' for getting started"
+if [ ! -f "$CONFIG" ]; 
+then
+  first_run
+  cat <<EOF
+   Welcome to notes!
+   default settings have been configured in '~/.notes.conf'
+   default notes storage created in ~/my-notes/ 
+   modify these options and paths with 'notes --settings' (opens with vi)
+
+   try notes -h or 'notes example' for getting started"
+   to enable autocompletion, add the following lines to your ~/.bashrc profile:
+   ~~~
+   . ~/.notes.conf
+   alias $package='. ~/.notes.conf && $package'
+   ~~~
+EOF
 fi
 
 #reference config files once placed for loop logic:
@@ -353,11 +338,11 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
       help_block
       break
       ;;
-    -i|--interactive)
-      #TODO - IMPLEMENT FEATURE
-      shift
-      MAIN_MENU ##launch point? - sub-menus called from there?
-      ;;
+    # -i|--interactive)
+    #   #TODO - IMPLEMENT FEATURE
+    #   shift
+    #   MAIN_MENU ##launch point? - sub-menus called from there?
+    #   ;;
     -g|--grep) #cat's inexact match + 2 following lines on context. uses -w flag to ensure word match to escape partial-string match.
       #usage: notes -g "<string>" --> pulls matching phrase + 2 appended lines from existing notes + lists note name
       #FEATURE IMPLEMENTED
