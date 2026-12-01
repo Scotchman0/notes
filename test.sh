@@ -6,7 +6,7 @@ RELEASE=v6.0.1
 
 CONFIG=./testing.conf #define conf in local directory ( would point to ~/.notes.conf upstream )
 #source it:
-. ./testing.conf #the conf file that is auto-generated with definitions
+. $CONFIG #the conf file that is auto-generated with definitions
 package=test.sh #force call it test.sh to avoid conflicting names
 
 
@@ -71,13 +71,6 @@ patch_handler() {
 }
 
 
-first_run() {
-# generate initial conf file + default values for editing later (but will still work if user cancels script at this point)
-touch $update_config
-mkdir ./local-notes
-update_config
-}
-
 
 update_config() {
 cat <<'EOF' > $CONFIG
@@ -88,6 +81,9 @@ cat <<'EOF' > $CONFIG
 
 # Default Directory for Notes storage (leave out trailing slash on target dir):
 mypath=~/my-notes
+
+# Default Working directory (set null by default) will be dynamically updated by notes during use for context mapping
+workdir=
 
 # Default editor for creating new notes with -n option (set to vi for most common compatability but accepts any file editor in your path)
 # examples: vi, vim, nano, subl, libreoffice
@@ -112,10 +108,11 @@ pathlength="$(echo $mypath/ | wc -m)"
 
 #------Do Not Modify These Lines-----
 complete -W "$(q=($mypath/*); sed 's@\.md @ @g' <<<${q[@]##*/})" notes
+complete -W "$(q=($mypath/$workdir/*); sed 's@\.md @ @g' <<<${q[@]##*/})" notes
 #------Do Not Modify These Lines-----
 EOF
 
-#inject current version into the release: (e.g. patch versus install)
+#inject current version into the config:
 if [ -z $notes_version ] 
   then
   echo notes_version=$RELEASE >> $CONFIG
@@ -123,12 +120,23 @@ fi
   
 # placing this inside the first_run function means it shouldn't check for the note: 'example' every time we fire
 # but also if the example note exists, we shouldn't touch it - this function might be called again on patch update day
+# possible impact - deletion of "example note" and subsequent update may re-inject this demo note. Consider removing.
   EXAMPLE_NOTE=~/my-notes/example
 if [ ! -f "$EXAMPLE_NOTE" ]; then
    example_note_gen
    echo "created an initial setup note in ~/my-notes/example"
 fi
 }
+
+first_run() {
+# generate initial conf file + default values for editing later (but will still work if user cancels script at this point)
+touch $update_config
+mkdir ./local-notes
+update_config
+}
+
+
+######============ INTERACTIVE HANDLING/* ==========#####
 
 #colors
 COLOR_BLACK=0
@@ -348,10 +356,146 @@ interactive_press_loop
 #####======= */ MAIN MENU  ========#####
 
 
+########============ */ INTERACTIVE HANDLING SECTION END ============#########
+
+auto_complete() {
+  # #would you like to enable tab completion?
+  echo "would you like to enable tab completion? (recommended) (y/n)" 
+  read option
+  case $option in
+    y|Y) clear
+         echo "in a separate terminal window run the following line to append your ~/.bashrc or ~/.zshrc profile"
+         echo ""
+         echo 'echo ". ~/.notes.conf" >> ~/.bashrc'
+         echo ""
+         echo "this will reference the conf file where a completion line is ready formatted for tab completion on shell launch"
+         echo "press return when ready to continue (then close/open a new shell)"
+         read placeholder
+         clear
+      ;;
+    n|N) echo "no worries, you can always complete later - see 'notes --help' or readme on how to append your bashrc with correct syntax"
+      ;;
+    *) echo "non y/n answer received, defaulting to no change"
+      ;;
+    esac
+}
+
+help_block(){
+cat <<EOF
+$package - your local library of quick notes
+
+notes are currently being saved in $mypath
+The below options can be set by running 'notes --settings' or editing the file: ~/.notes.conf
+
+Editing Variables are currently set to:
+Current Editor="$myeditor"
+Current Reader="$myreader"
+Current file extension auto-appended to all notes:"$notes_extension" #null by default
+
+USAGE:
+
+$package {options} [target-note-name]
+[target-note-name] is always a string
+
+OPTIONS:
+
+    -h, --help                show brief help
+    
+    //PROJECT NAVIGATION COMMANDS:
+    -l, --list                list note titles for current project target project
+    (-ls|--list-notes)
+
+    -la,                      list note titles in all projects (may be noisy depending on note density)
+    (--list-all)
+
+    -lp,                      list all available projects
+    (--projects|-lf|-ld|--list-folders|--list-directories)
+
+    --project                 change to a target project or create a new project (equivalent)
+    (--new-project)           accepts '..' as target project-name when in a sub-project to return to project default
+
+    --del-proj                delete project (cannot delete project default, cannot delete project with notes remaining)
+    (--delete-project|--rmdir)
+
+    //FILE SEARCH COMMANDS:
+    -g                        greps quoted string match + 2 lines appended output (uses '-i' option by default)
+    (--grep)
+
+    -k                        searches for string match (use quotes) and displays note titles with positive hit in local project
+    (--search)
 
 
+    //FILE EDITING AND MANAGEMENT COMMANDS:
+    -n,                       opens $myeditor in ${mypath}/<note_name> (sets a filetype extension if set in settings)
+    (--new)
+
+    -e                        opens $myeditor in ${mypath}/<note_name> but does not append a filetype extension
+    (--edit)
+
+    -d                        deletes note: notes -d <note_name> --> (ask to confirm=true)
+    (--delete)
+
+    -d!                       delete without asking. (NOTE - USE CAUTION - DELETED NOTES CANNOT BE RECOVERED)
+    (--delete!)               *depreciated - will be removed in a future release
+
+    -p                        prints content of note directly to stdout via 'cat' for copy/paste from the shell
+    (--print)
+
+    -v                        prints the current version of the software
+    (--version)
+
+    --settings                opens the settings panel and allows modification of the default configuration/experience
 
 
+    //USAGE EXAMPLES:
+    # open a file with your default reader: currently set to $myreader
+    $package example #open the note named 'example' for viewing.
+
+    # grep for a string in existing notes:
+    $package -g 'welcome' #greps for existing notes with the word 'welcome' + two subsequent lines for context and the note name
+
+    # search for a string in current project (or sub-project if in default and you include project-name):
+    $package -k 'welcome' #searches for string match within target notes in available project and returns note name hits.
+
+    # create a new note or edit an existing note
+    $package -n new_note # runs $myeditor at ${mypath}/new_note
+
+    # change target directories for work contexts:
+    $package --project my_book #changes to existing directory $mypath/my_book or prompts to create it
+
+    # list available projects available to work in:
+    $package --projects #prints list of available projects including default which is top-level
+
+    # delete a project:
+    $package --del-proj drafting #checks to determine if project drafting is empty, if it is, prompts for deletion of folder
+
+    # move a note from project A to project B:
+    (while in project "drafts")
+    $package -mv first_draft.md editing_project #moves file first_draft.md to project "editing_project"
+    (while in project default, moving a file from folder "drafts")
+    $package -mv drafts/first_draft.md editing_project #moves target file from subdirectory drafts/ to target subdirectory editing_project
+
+    # print a file to stdout (cat the contents of the file for piping elsewhere)
+    $package -p <note-name> #overrides reader settings and sends content to STDOUT
+
+    # print version settings:
+    $package -v
+    
+    to enable autocompletion, add the line: '. ~/.notes.conf' to your bashrc profile
+    to learn more, try the command: 'notes example'
+
+EOF
+}
+
+reload_autotab() {
+	#function that exists only to re-load the config file without exiting the session
+	#workaround for now - advise user to run a command
+	#TODO - improve this handler
+	#alias notes='source ~/.notes.conf && ~/usr/bin/notes' #setting an alias to auto-source works...
+	echo "Project context change requires a refresh to auto-tab - run the command: '. $CONFIG'"
+	#test
+	source $CONFIG
+}
 
 ########===============PRIMARY SCRIPT CALL LOGIC BELOW THIS LINE ======================############
 
@@ -377,9 +521,10 @@ fi
 while test $# -gt 0; do #general while loop to lock behavior surrounding case options. 
   case "$1" in
     -h|--help) 
-    	#FEATURE DONE
+    	#TODO - UPDATE HELP
       shift
-      echo "help would be called here"
+      help_block
+      break
       ;;
     -i|--interactive)
     	#TODO - IMPLEMENT FEATURE
@@ -432,19 +577,25 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
        then
          ls --color --group-directories-first $mypath/$2 # call the sub-dir if specified
        else
+       	echo "you are currently in project $workdir - displaying only local notes. Change project to default to see more or use -la"
        	 ls --color --group-directories-first $mypath/$workdir
        fi
         break
       ;;
-    -lf|-ld|--list-folders|--list-directories) ## Acquire folder names for navigation:
+    -la|--list-all) # list all notes in tree format (can be noisy)
+       ls --color --group-directories-first -R $mypath/
+       break
+      ;;
+    -lp|-lf|-ld|--list-folders|--list-directories|--projects) ## Acquire folder names for navigation:
     	# usage notes -lf <folder-name> --> list notes in folder
     	#FEATURE IMPLEMENTED
-    	echo "Top level project directory: (default) at $mypath - project spaces:"
-    	echo "NAME:"
+    	echo "Top level project directory: (default) at $mypath - listing nested projects:"
+    	echo "Projects:"
+    	echo "default"
     	for i in $(ls -d --color $mypath/*/); do echo $i | awk -F '/' {'print $3'}; done
     	break
       ;;
-    --project) #workdir defined
+    --project|--new-project) #workdir defined
     	#FEATURE IMPLEMENTED
     	# define which project you want to work in, if folder doesn't exist, prompt to create one
     	# if project name is left blank, report where we are, if project name is 'default' return to top-level
@@ -452,12 +603,13 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
     	# evaluate if a project name is specified:
     	if [ ! -z "$2" ] #if arg is NOT null (arg is sent)
     	then
-    		if [ "$2" == "default" ] #evaluate if the project name is default
+    		if [[ "$2" == "default" || "$2" == ".." ]] #evaluate if the project name is default
     		  then #if it is 'default'
     		  	echo "setting project to default (top level directory) at $mypath"
     		  	workdir=""
     		  	# set the persistent workdir in the .conf file for persistent project handling (here return to null):
     		  	sed -i "/^workdir=/c\workdir=$workdir" $CONFIG
+    		  	reload_autotab #re-load the config for auto-completion
     		  	break
     		  else
 				if [ ! -d $mypath/$2 ];
@@ -471,6 +623,7 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
 						workdir="$2"
 						# set the persistent workdir in the .conf file for persistent project handling
 						sed -i "/^workdir=/c\workdir=$workdir" $CONFIG
+						reload_autotab #re-load the config for auto-completion 
 						break
 						;;
 						n|N) 
@@ -487,6 +640,7 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
 					echo "changed workdir to $workdir"
 					# set the persistent workdir in the .conf file for project handling
 					sed -i "/^workdir=/c\workdir=$workdir" $CONFIG
+					reload_autotab #reload the config for auto-completion
 					break
 				fi
 			fi
@@ -524,6 +678,7 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
     		  	          workdir=""
     		  	          # set the persistent workdir in the .conf file for persistent project handling (here return to null):
     		  	          sed -i "/^workdir=/c\workdir=$workdir" $CONFIG
+    		  	          reload_autotab #re-load the config for auto-completion
     		  	        fi
     		  	      	break
     		  	      	;;
@@ -615,31 +770,116 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
     	# CURRENT ACTION ITEM - FIX WHAT HAPPENS IF $3 (project name) is NULL - NEED IF HANDLERS and an option to send to default
     	#usage $package -mv <filename> <target-project>
     	# confirm target note name, destination folder, execute move
-    	if [ -f $mypath/$2 ] #confirm find the file
+    	if [ ! $workdir ] #workdir is unset - at top level default:
     	  then
-    		if [ -d $mypath/$3 ] #confirm find the target dir exists ## ^^^
-    		  then
-    			echo "confirm move of note $2 to target project $3?"
-    			read answer
-    			case $answer in
-    			y|Y)
-    				mv $mypath/$2 $mypath/$3/
-    				echo "note $2 relocated to project $3"
-    				#ls $mypath/$3/ | grep $2 # this only works if we don't specify the path from top dir
-    				break 
-    				;;
-    			n|N)
-    				echo "aborting note move"
-    				;;
-    			esac
-    		else #target dir not found
-    			echo "target project $3 not found - verify spelling of project name"
-    			break
-    		fi
-    	else #file name not found
-    		echo "note name $2 not found - you are currently in project $mypath/$workdir - check path and spelling"
-    		break 
-    	fi
+    	  	echo "currently in project default at $mypath - to move files from project A to project B, specify the origin project name:"
+    		echo "for example: $package -mv <project1>/<note-name> <project2>"
+    		echo "otherwise, change project context and export from there: $package -mv <note-name> <target-project>"
+    		echo ""
+	    	if [ -f $mypath/$2 ] #confirm find the file
+	    	  then
+	    	  	if [ ! -z $3 ] #confirm $3 is not null
+	    	  	  then
+	    	  	  	if [[ $3 == "default" ]] #assume top-level
+	    	  	  	  then echo "confirm move of note $2 to target project default: $mypath ?"
+	    	  	  	  read answer
+	    	  	  	  case $answer in
+	    	  	  	  y|Y)
+	    	  	  	  	mv $mypath/$2 $mypath/ ##do we need workdir referencing? ...yes apparently
+	    	  	  	  	echo "note $2 relocated to project $3"
+	    	  	  	  	#ls $mypath/$3/ | grep $2 # this only works if we don't specify the path from top dir
+	    	  	  	  	break 
+	    	  	  	  	;;
+	    	  	  	  n|N)
+	    	  	  	  	echo "aborting note move"
+	    	  	  	  	;;
+	    	  	  	  esac
+	    	  	  	else #if $3 is anything else - evaluate pathing:
+			    		if [ -d $mypath/$3 ] #confirm find the target dir exists ## ^^^
+			    		  then
+			    			echo "confirm move of note $2 to target project $3?"
+			    			read answer
+			    			case $answer in
+			    			y|Y)
+			    				mv $mypath/$2 $mypath/$3/
+			    				echo "note $2 relocated to project $3"
+			    				#ls $mypath/$3/ | grep $2 # this only works if we don't specify the path from top dir
+			    				break 
+			    				;;
+			    			n|N)
+			    				echo "aborting note move"
+			    				break
+			    				;;
+			    			esac
+			    		else #target dir not found
+			    			echo "target project $3 not found - verify spelling of project name"
+			    			break
+			    		fi
+			    	fi
+		    	else #folder is null
+		    		echo "folder name not specified - please specify 'default' for top-level directory moves to $mypath"
+		    		break
+		    	fi
+	    	else #file name not found
+	    		echo "note name $2 not found - you are currently in project $mypath/$workdir - check path and spelling"
+	    		break 
+	          fi
+	    else #workdir IS set - evaluate local: ##========## HANDLING STARTS HERE FOR WORKDIR BEHAVIOR - SAME AS ABOVE BUT LOCAL
+	      echo "currently in project: $workdir - to move a file out of a DIFFERENT project - change to that project first and export, OR move to 'default' and include path"
+	      echo "for example: $package -mv <project>/<note> <target-project>"
+	      echo ""
+	      	if [ -f $mypath/$workdir/$2 ] #confirm find the file locally in this project
+	      	then
+	      	  if [ ! -z $3 ] #confirm $3 is not null
+	      	    then
+		      	  if [[ $3 == "default" ]] #assume top-level
+		    	    then echo "confirm move of note $2 to target project default: $mypath ?"
+	    	  	  	  read answer
+	    	  	  	  case $answer in
+	    	  	  	  y|Y)
+	    	  	  	  	mv $mypath/$workdir/$2 $mypath/ #ship file from local project to default.
+	    	  	  	  	echo "note $2 relocated to project $3"
+	    	  	  	  	#ls $mypath/$3/ | grep $2 # this only works if we don't specify the path from top dir
+	    	  	  	  	break 
+	    	  	  	  	;;
+	    	  	  	  n|N)
+	    	  	  	  	echo "aborting note move"
+	    	  	  	  	break
+	    	  	  	  	;;
+	    	  	  	  esac
+	    	  	  	else #if $3 is anything else, evaluate pathing:
+	    	  	  		if [ -d $mypath/$3 ] #confirm find the target dir exists ## ^^^
+	    	  	  		  then
+	    	  	  			echo "confirm move of note $2 to target project $3?"
+	    	  	  			read answer
+	    	  	  			case $answer in
+	    	  	  			y|Y)
+	    	  	  				mv $mypath/$workdir/$2 $mypath/$3/
+	    	  	  				echo "note $2 relocated to project $3"
+	    	  	  				#ls $mypath/$3/ | grep $2 # this only works if we don't specify the path from top dir
+	    	  	  				break 
+	    	  	  				;;
+	    	  	  			n|N)
+	    	  	  				echo "aborting note move"
+	    	  	  				break
+	    	  	  				;;
+	    	  	  			esac
+		    	else #target dir not found
+		    		echo "target project $3 not found - verify spelling of project name"
+		    		break
+		    	  fi
+		      fi
+	      else #folder is null
+	        echo "folder name not specified - please specify 'default' for top-level directory moves to $mypath"
+	    	break
+	    fi
+      else #file name not found
+        echo "note name $2 not found - you are currently in project $mypath/$workdir - check path and spelling"
+        break 
+        fi
+    break
+    fi
+    break
       ;;
     -d!|--delete!) #delete without asking (DANGEROUS)
     	#TODO - FIX THIS FUNCTION (NOT WORKING)
@@ -667,7 +907,13 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
      		fi
            fi
            break
-     ;;
+      ;;
+    --settings) #launch editor on local settings panel
+      #usage: notes --settings --> launch selected editor program (vim/nano) on ~/.notes.conf
+      shift
+      $myeditor $CONFIG
+      break
+      ;;
     -p | --print) #dump contents of note straight to stdout (useful if you've set default notes command to 'less/more/tail' or another buffer)
       #usage: notes -p notes_on_tcpdump --> stdout contents of note.
       #FEATURE IMPLEMENTED
@@ -686,12 +932,19 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
       break
       ;;
     *)
-    if test $# -gt 0; then #evaluate the note name with the reader by default when called
-      $myreader $mypath/"$@"
-      break
-     else
-      echo "try notes example or 'notes -h'"
-      break
+    if test $# -gt 0; 
+      then #evaluate the note name with the reader by default when called
+        if [ ! $workdir ] #if at default, open the specified file called:
+    	  then
+            $myreader $mypath/"$@"
+            break
+          else
+            $myreader $mypath/$workdir/"$@"
+            break
+        fi
+      else
+        echo "try notes example or 'notes -h'"
+        break
     fi
       ;;
   esac
