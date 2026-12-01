@@ -1,19 +1,12 @@
 #!/bin/bash
 #reference table for quicknotes similar to tldr but for specific function calls
 #Author: Will Russell (Scotchman0) (Written for the fun of it to flex my skills, so no AI was used for this project)
-#Version: 6.0-pre-release
-#Patch date: 11/26/26
-#patch updates:
+#Patch date: 12/01/26
+#Major revision updates:
 # - Added note folder handling and subdirectory navigation
 # - Preserved legacy file handling behavior
-# - modified 
+# - removed -d! option due to increased risk to data loss and visibility impacts across folders
 
-#basic usage: notes [option] [argument]
-#options listed below in -h case segment
-#arguments are always strings (add quotes for more specific searches or when adding a space between filenames/greps)
-#will cat the contents of matching file entry in neighboring ~/bin/reference dir
-# thank you to https://unix.stackexchange.com/questions/715893/bash-completely-cli-interactive-menu for 
-# interactive handling routing and selection config examples 
 
 #versioning release
 RELEASE=v6.0.1
@@ -26,11 +19,16 @@ CONFIG=~/.notes.conf
 example_note_gen () {
 # setting up ~/my-notes/example document with some general syntax help
 # only called during first_run so as not to repeatedly re-touch this file or overwite paths later.
-cat <<'EOF' > ./testfile.txt
+cat <<'EOF' > $mypath/example
 
 welcome to notes!
 note's options are modifiable in the ~/notes.conf file, which can be edited or changed with `notes --settings`
-by default, notes opens with `$cat`, but you can use `$less` or other text programs including libreoffice or sublimetext to edit or view your files.
+by default, notes opens with `cat` for compatability, but you can use `less` or other text programs 
+including libreoffice or sublimetext to edit or view your files.
+
+This tool is designed with speed in mind and is built entirely in bash.
+by default - notes are not appended with a file extension, but you can change this default behavior in `notes --settings`
+or when creating the note - save the extension directly: `notes -n myfile.md` for example
 
 Here are a few ways to get started with notes:
 First - check the help screen: `notes --help` for usage commands
@@ -52,10 +50,12 @@ notes e<tab> --autocompletes to--> "notes example"
 
 List all your notes with `notes -l|--list`
 
-In order to enable autocompletion, you must add to your bashrc profile (or other shell profile) the following line:
-`. ~/.notes.conf` to source the notes config file and then restart the shell session.
+In order to enable autocompletion, you must add to your bashrc profile (or other shell profile) the following lines:
+`. ~/.notes.conf` 
+`alias notes="source ~/.notes.conf && notes"` #assumes 'notes' is in your $PATH
+to source the notes config file and then restart the shell session.
 
-Feel free to modify this file with `notes -e example` or delete it with `notes -d example` and have fun using notes
+Feel free to modify this file with `notes -e example` or delete it with `notes -d example` and have fun using notes!
 Don't forget you can modify the options at any time with `notes --settings`
 
 Thanks for using notes!
@@ -111,10 +111,10 @@ notes_extension=''
 # set to '' (null) to have notes print the full filepath of the file instead.
 pathlength="$(echo $mypath/ | wc -m)"
 
-# the below line is used for auto-completion with tabbing. to enable this feature add the string:
+# the below line is used for auto-completion with tabbing. to enable this feature add the strings:
 # '. ~/.notes.conf' 
-# to the end of your ~/.bashrc or ~/.zshrc file - for example: 
-# $echo '. ~/.notes.conf' >> ~/.bashrc
+# 'alias notes="source ~/.notes.conf && notes" #assumes 'notes' is in your $PATH
+# to the end of your ~/.bashrc or ~/.zshrc file
 
 #------Do Not Modify These Lines-----
 complete -W "$(q=($mypath/*); sed 's@\.md @ @g' <<<${q[@]##*/})" notes
@@ -193,9 +193,8 @@ auto_complete() {
 }
 
 reload_autotab() {
-  #function that exists only to re-load the config file without exiting the session
-  #workaround for now - advise user to run a command
-  #TODO - FIGURE OUT THIS CHECK
+  #function that exists only to instruct to re-load the config file without exiting the session
+  # advise user to run a command when changing projects so that tab works, but setting up an alias is the fix:
   if [[ $(which notes | grep "&&") ]] # user has not yet set up an alias
     then
       echo "Project context change requires a refresh to auto-tab - run the command: '. $CONFIG'" or re-open the shell 
@@ -251,8 +250,8 @@ OPTIONS:
 
 
     //FILE EDITING AND MANAGEMENT COMMANDS:
-    -n,                       opens $myeditor in ${mypath}/<note_name> (sets a filetype extension if set in settings)
-    (--new)
+    -n,                       opens $myeditor in ${mypath}/<note_name> (sets a filetype if set in settings)
+    (--new)                   name the file explicitly with filetype if desired (notes -n myfile.md)
 
     -e                        opens $myeditor in ${mypath}/<note_name> but does not append a filetype extension
     (--edit)
@@ -317,9 +316,13 @@ OPTIONS:
 EOF
 }
 
-#checks to see if conf file exists, if it doesn't - assumes program has never been launched before, spins up defaults and
-#sets up ~/my-notes folder for library + places an 'example' doc in the folder
 
+
+
+#######================ */ END FUNCTION BLOCKS ================#######
+
+
+#determine if we've ever launched notes before - if we haven't peform first-time setup:
 if [ ! -f "$CONFIG" ]; then
    first_run
    auto_complete
@@ -328,17 +331,18 @@ if [ ! -f "$CONFIG" ]; then
    echo "try notes -h or 'notes example' for getting started"
 fi
 
-#definitions:
+#reference config files once placed for loop logic:
 . $CONFIG #the conf file that is auto-generated with definitions
-package=notes #in case you decide to rename the script command to something else this will make it easy for the -h to make sense
+#define package name (so users can set their own and so test scripts continue to work without error)
+package=notes 
 
-#patch handler - evaluate from $CONFIG file (which is sourced) and fire a patch update for the config if necessary to be version compliant
+#Evaluate from $CONFIG file (which is now sourced) and determine if we need to update from older builds:
 if [[ $notes_version != "$RELEASE" ]]
   then
     patch_handler 
 fi
 
-###===============LOGICAL CASE/CALL HANDLER===================###
+###=============== PRIMARY LOGIC BLOCK CASE/CALL HANDLER===================###
 
 # run script
 while test $# -gt 0; do #general while loop to lock behavior surrounding case options. 
@@ -381,12 +385,23 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
         ;;
     -n|--new) #create new note or edit existing note (*if specify exact note name)
        #usage: notes -n new_note_<date> --> creates a new file and opens it with selected editor (vim/nano)
+       #TODO - FIX THIS SO IT ONLY APPENDS A FILE EXTENSION IF ONE DOES NOT EXIST
       shift
       if [ ! $workdir ] #no workdir specified, create note at default/top-level
         then
-          $myeditor $mypath/"$@""$notes_extension"
+          if [[ $@ == *.* ]] #does the filename include an extension?
+            then
+              $myeditor $mypath/"$@"
+            else #filename does not include an extension - append one if set as default:
+              $myeditor $mypath/"$@""$notes_extension"
+          fi
         else #workdir is specified, create target file in target project
-          $myeditor $mypath/$workdir/"$@""$notes_extension"
+          if [[ $@ == *.* ]] #does the filename include an extension?
+            then
+              $myeditor $mypath/$workdir/"$@"
+            else #filename does not include an extension - append one if set as default:
+              $myeditor $mypath/$workdir/"$@""$notes_extension"
+          fi
       fi
       break #escape case
       ;;
@@ -395,9 +410,19 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
       shift
       if [ ! $workdir ] #no workdir specified, create note at default/top-level
         then
-          $myeditor $mypath/"$@""$notes_extension"
+          if [[ $@ == *.* ]] #does the filename include an extension?
+            then
+              $myeditor $mypath/"$@"
+            else #filename does not include an extension - append one if set as default:
+              $myeditor $mypath/"$@""$notes_extension"
+          fi
         else #workdir is specified, create target file in target project
-          $myeditor $mypath/$workdir/"$@""$notes_extension"
+          if [[ $@ == *.* ]] #does the filename include an extension?
+            then
+              $myeditor $mypath/$workdir/"$@"
+            else #filename does not include an extension - append one if set as default:
+              $myeditor $mypath/$workdir/"$@""$notes_extension"
+          fi
       fi
       break #needed?
       ;;
@@ -533,7 +558,6 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
       fi
       ;;
     -d|--delete) #delete and ask
-      #FEATURE IMPLEMENTED
       #usage: notes -d <notename> --> delete file but ask for confirmation before execution of rm.
       shift
       if [ ! $workdir ]
@@ -584,8 +608,6 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
       break
       ;;
     -mv|--move|--mv)
-      # TODO - Implement note migration/organizing 
-      # CURRENT ACTION ITEM - FIX WHAT HAPPENS IF $3 (project name) is NULL - NEED IF HANDLERS and an option to send to default
       #usage $package -mv <filename> <target-project>
       # confirm target note name, destination folder, execute move
       if [ ! $workdir ] #workdir is unset - at top level default:
@@ -699,33 +721,6 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
     fi
     break
       ;;
-    -d!|--delete!) #delete without asking (DANGEROUS)
-      #TODO - FIX THIS FUNCTION (NOT WORKING)
-     #usage: notes -d! <notename> --> immediate deletion of file selected at path if found.
-        shift
-        if [ ! $workdir ]
-           then
-            if [ -f $mypath/$@ ] #confirm file exists with this name in this project
-            then
-              echo "would delete here - testing"
-                rm $mypath/"$@" ##TODO - CHANGE THIS TO POINT AT TRASH FOLDER
-                echo "deleted!"
-          else
-            echo "note named $@ not found in this project, check visible notes with '$package -l'"
-            exit 1
-        fi
-        else #file not found in this project
-          if [ -f $mypath/$workdir/$@ ]
-          then #ACT WITHOUT ASKING
-                rm $mypath/$workdir/"$@"
-                #shift
-                echo "deleted!"
-        else
-            echo "note named $@ not found in this project, check available notes with '$package -l'"
-        fi
-           fi
-           break
-      ;;
     --settings) #launch editor on local settings panel
       #usage: notes --settings --> launch selected editor program (vim/nano) on ~/.notes.conf
       shift
@@ -764,6 +759,7 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
         echo "try notes example or 'notes -h'"
         break
     fi
+    break
       ;;
   esac
 done
