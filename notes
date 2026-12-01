@@ -17,6 +17,9 @@ CONFIG=~/.notes.conf
 #first time run block:
 
 example_note_gen () {
+# If the example note exists, we shouldn't touch it to avoid collision/breaks
+EXAMPLE_NOTE=~/my-notes/example
+if [ ! -f "$EXAMPLE_NOTE" ]; then
 # setting up ~/my-notes/example document with some general syntax help
 # only called during first_run so as not to repeatedly re-touch this file or overwite paths later.
 cat <<'EOF' > $mypath/example
@@ -60,6 +63,7 @@ Don't forget you can modify the options at any time with `notes --settings`
 
 Thanks for using notes!
 EOF
+fi
 }
 
 patch_handler() {
@@ -127,14 +131,6 @@ if [ -z $notes_version ]
   then
   echo notes_version=$RELEASE >> $CONFIG
 fi
-  
-# placing this inside the first_run function means it shouldn't check for the note: 'example' every time we fire
-# but also if the example note exists, we shouldn't touch it - this function might be called again on patch update day
-  EXAMPLE_NOTE=~/my-notes/example
-if [ ! -f "$EXAMPLE_NOTE" ]; then
-   example_note_gen
-   echo "created an initial setup note in ~/my-notes/example"
-fi
 }
 
 first_run() {
@@ -142,6 +138,7 @@ first_run() {
 touch $CONFIG
 mkdir ~/my-notes
 update_config
+example_note_gen
 }
 
 patch_handler(){
@@ -156,8 +153,9 @@ patch_handler(){
   TEMP_EDITOR=$myeditor
   TEMP_EXTENSION=$notes_extension
   TEMP_WORKDIR=$workdir
-  first_run
-  #re-set variables:
+  #call the updater to replace the config with the template
+  update_config
+  #re-set variables in the config
   sed -i "/^mypath=/c\mypath=$TEMP_PATH" $CONFIG
   sed -i "/^myreader=/c\myreader=$TEMP_READER" $CONFIG
   sed -i "/^myeditor=/c\myeditor=$TEMP_EDITOR" $CONFIG
@@ -298,6 +296,7 @@ EOF
 #######================ */ END FUNCTION BLOCKS ================#######
 
 #determine if we've ever launched notes before - if we haven't peform first-time setup:
+#Considering it safe enough that if you don't have a config file for this app, it hasn't run before
 if [ ! -f "$CONFIG" ]; 
 then
   first_run
