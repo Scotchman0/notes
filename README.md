@@ -9,18 +9,18 @@ Feel free to use/modify/share/contribute
  
 notes are stored by default in ~/my-notes 
 
-settings (like your default save path) and preferred editor/reader are managed in: ~/.notes.conf
+settings (like your default save path) and preferred editor/reader are managed in: `~/.notes.conf`
 
-you can edit the file directly with `notes settings`
+you can edit the file directly with `notes --settings`
 
 # Options you can configure:
-`notes settings` to open the settings panel and change the following:
+`notes --settings` to open the settings panel and change the following:
 - Reader selection: uses CAT by default to print to cli, but can update to any other binary/executable or option set like 'glow -p' 'less' 'xdg_open' 'firefox' for example
-- editor: defaults to vi for universal access, but can be updated to anything that can write to text: nano, subl, etc
-- default file extension (default null) can define that notes save as markdown, txt, log, etc. 
-- path to save notes in: defaults to ~/my-notes/ but you can redirect this anywhere more convenient like a common directory or secure log location.
+- editor: defaults to `vi` for universal access, but can be updated to anything that can write to text: `vim, nano, subl` etc
+- default file extension (default `null`) can define that notes save as markdown: `.md,.txt,.log` (requires dot prefix) etc. 
+- path to save notes in: defaults to `~/my-notes/` (auto-created) but you can redirect this anywhere more convenient like a common directory or secure log location.
 
-Example config setup:
+# Settings:
 ~~~
 mypath=~/my-notes #where you will save notes for query (leave out the trailing slash)
 myeditor=vim #default editor for creating new notes with -n option
@@ -35,6 +35,13 @@ notes_extension= #left blank (default) can update a default for easy export - ac
 2. make notes executable with $ sudo chmod a+x ./notes
 3. make a softlink in ~/bin:
 > ln -s ~/path/to/github/notes/notes ~/bin/notes
+4. Call `notes` once from your shell so that it creates the config file and steps-through setup.
+5. Set up autocompletion tabbing in your `~/.bashrc` by adding the following lines to that file:
+~~~
+. ~/.notes.conf
+alias notes='. ~/.notes.conf && notes'
+~~~
+The aliasing will pre-reference the config file 
 
 this makes the executable 'notes' immediately available if ~/bin is a part of your $PATH
 
@@ -42,11 +49,7 @@ this makes the executable 'notes' immediately available if ~/bin is a part of yo
 5. type 'notes -h' for help or 'notes example' for a welcome file example that provides options on getting started + basic usage.
 
 # updating notes:
-1. delete ~/.notes.conf
-2. run a git pull command: $ sudo git pull
-3. call the command 'notes' if you've added the download location to your $PATH variable, or run locally: ./notes
-4. it will replace ~/.notes.conf with an updated version (this is important -variables have been modified in versions v5 and later).
-5. use notes like normal, and reference 'notes -h' for updated use list as applicable.
+Notes will automatically update itself if you pull the new binary and make the required changes to the config file while preserving your previous setings.
 
 # USAGE:
 

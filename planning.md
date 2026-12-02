@@ -43,31 +43,27 @@ Notes - interactive mode
 
 
 
-    -del-project|--delete-project|--rmdir)
-    	# TODO - implement project deletion
-    	# evaluate if directory is clear - if it is - ask to delete folder, if it is not, inform notes need to be moved
-      ;;
-    -mv|--move|--mv)
-    	# TODO - Implement note migration/organizing
-    	# confirm target note name, destination folder, execute move
-      ;;
-    -d!|--delete!) #delete without asking (DANGEROUS)
-    	#TODO - FIX THIS FUNCTION (NOT WORKING)
-
-
-
-# TODO:
+# TODO (FOLDER ARCHITECTING)
+//completed:
 - implement folders (COMPLETE)
 - implement search and grep strings with folder handling (COMPLETE)
 - implement PRINT with folder handling (COMPLETE)
 - implemnet version mapping and patch updates rather than manual cleanup/install between versions (COMPLETE) - patch_handler added
 - validate RELEASE and notes_version patching (COMPLETE)
-- implement -d! (COMPLETE) (super dangerous - legacy function, left alone to avoid breaking workflows)
-
+- implement -d! (COMPLETE) (super dangerous - legacy function, left alone to avoid breaking workflows - consider removing)
 - implement -del-project (COMPLETE)
-- implment -mv for note management between projects
-- merge test.sh with local notes build
-- implement project auto-tabbing from DEFAULT dir and PROJECTS
+- implement -la (list all in tree format) (COMPLETE)
+- implment -mv for note management between projects (COMPLETE)
+- implement project auto-tabbing from DEFAULT dir and PROJECTS (COMPLETE)
+- Fix notes -n and notes -e so that we do not auto-append a filetype if one has been set (COMPLETE)
+- merge test.sh with local notes build (COMPLETE)
+- update help function (COMPLETE)
+
+
+//pending:
+- post-checks and tests for safety and functionality
+- update EXAMPLE NOTE generator - should be called once and never again even if example is deleted
+- determine if we want to implement interactive mode?
 
 
 ### FUTURE RELEASE planning...

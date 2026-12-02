@@ -488,13 +488,16 @@ EOF
 }
 
 reload_autotab() {
-	#function that exists only to re-load the config file without exiting the session
-	#workaround for now - advise user to run a command
-	#TODO - improve this handler
-	#alias notes='source ~/.notes.conf && ~/usr/bin/notes' #setting an alias to auto-source works...
-	echo "Project context change requires a refresh to auto-tab - run the command: '. $CONFIG'"
-	#test
-	source $CONFIG
+  #function that exists only to re-load the config file without exiting the session
+  #workaround for now - advise user to run a command
+  #TODO - improve this handler
+  #alias notes='source ~/.notes.conf && ~/usr/bin/notes' #setting an alias to auto-source works - exploring this for later.
+  if [[ ! $(which notes | grep "&&") ]] # user has not yet set up an alias
+    then
+      echo "Project context change requires a refresh to auto-tab - run the command: '. $CONFIG'" or re-open the shell 
+      echo "to refresh automatically set up aliasing by adding to your ~/.bashrc file to reference notes with a context reload first:"
+      echo "alias notes='. ~/.notes.conf && notes'"
+    fi
 }
 
 ########===============PRIMARY SCRIPT CALL LOGIC BELOW THIS LINE ======================############
@@ -592,8 +595,9 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
     	echo "Top level project directory: (default) at $mypath - listing nested projects:"
     	echo "Projects:"
     	echo "default"
-    	for i in $(ls -d --color $mypath/*/); do echo $i | awk -F '/' {'print $3'}; done
-    	break
+        # check the toplevel path for folders, then share the penultimate entry (NF-1) (NF is last) so we get folder names regardless of path length
+        for i in $(ls -d --color $mypath/*/); do echo $i | awk -F "/" {'print $(NF-1)'}; done 
+        break
       ;;
     --project|--new-project) #workdir defined
     	#FEATURE IMPLEMENTED
