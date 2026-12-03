@@ -121,8 +121,8 @@ pathlength="$(echo $mypath/ | wc -m)"
 # to the end of your ~/.bashrc or ~/.zshrc file
 
 #------Do Not Modify These Lines-----
-complete -W "$(q=($mypath/*); sed 's@\.md @ @g' <<<${q[@]##*/})" notes
-complete -W "$(q=($mypath/$workdir/*); sed 's@\.md @ @g' <<<${q[@]##*/})" notes
+complete -W "$(q=($mypath/*) 2>/dev/null; sed 's@\.md @ @g' <<<${q[@]##*/})" notes
+complete -W "$(q=($mypath/$workdir/*) 2>/dev/null; sed 's@\.md @ @g' <<<${q[@]##*/})" notes
 #------Do Not Modify These Lines-----
 EOF
 
@@ -282,7 +282,7 @@ OPTIONS:
     to enable autocompletion, add the following lines to your ~/.bashrc profile:
     ~~~
     . ~/.notes.conf
-    alias $package='. ~/.notes.conf && $package'
+    alias notes='. ~/.notes.conf && notes'
     ~~~
 
     to learn more, try the command: 'notes example' or review the readme.md file
