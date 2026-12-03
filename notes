@@ -22,7 +22,7 @@ EXAMPLE_NOTE=~/my-notes/example
 if [ ! -f "$EXAMPLE_NOTE" ]; then
 # setting up ~/my-notes/example document with some general syntax help
 # only called during first_run so as not to repeatedly re-touch this file or overwite paths later.
-cat <<'EOF' > $mypath/example
+cat <<'EOF' > $EXAMPLE_NOTE
 
 welcome to notes!
 note's options are modifiable in the ~/notes.conf file, which can be edited or changed with `notes --settings`
