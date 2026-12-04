@@ -109,6 +109,7 @@ myreader=cat
 
 # Default Filetype extension: (accepts .md|.log|.txt etc) Set to null by default so you can name files explicitly during creation or skip entirely
 # when unset - notes are named as filename with no extension, but are just text files and can be renamed or opened with any reader
+# be aware that when set the system will auto-append if left blank, and will no longer accept a no-extension filename.
 notes_extension=''
 
 # Default notes display behavior - trims the start of the path when reporting file names with '-k'
@@ -121,8 +122,8 @@ pathlength="$(echo $mypath/ | wc -m)"
 # to the end of your ~/.bashrc or ~/.zshrc file
 
 #------Do Not Modify These Lines-----
-complete -W "$(q=($mypath/*) 2>/dev/null; sed 's@\.md @ @g' <<<${q[@]##*/})" notes
-complete -W "$(q=($mypath/$workdir/*) 2>/dev/null; sed 's@\.md @ @g' <<<${q[@]##*/})" notes
+complete -W "$(q=($mypath/*) 2>/dev/null; <<<${q[@]##*/})" notes
+complete -W "$(q=($mypath/$workdir/*) 2>/dev/null; <<<${q[@]##*/})" notes
 #------Do Not Modify These Lines-----
 EOF
 
