@@ -1,15 +1,10 @@
 #!/bin/bash
 #reference table for quicknotes similar to tldr but for specific function calls
 #Author: Will Russell (Scotchman0) (Written for the fun of it to flex my skills, so no AI was used for this project)
-#Patch date: 12/01/26
-#Major revision updates:
-# - Added note folder handling and subdirectory navigation
-# - Preserved legacy file handling behavior
-# - removed -d! option due to increased risk to data loss and visibility impacts across folders
-
+#Patch date: 12/07/26
 
 #versioning release
-RELEASE=v6.0.1
+RELEASE=v6.0.0
 CONFIG=~/.notes.conf
 
 ########################################################################################
@@ -53,8 +48,7 @@ notes e<tab> --autocompletes to--> "notes example"
 
 List all your notes with `notes -l|--list`
 
-In order to enable autocompletion, you must add to your bashrc profile (or other shell profile) the following lines:
-`. ~/.notes.conf` 
+In order to enable autocompletion, you must add to your bashrc profile (or other shell profile) the alias below:
 `alias notes="source ~/.notes.conf && notes"` #assumes 'notes' is in your $PATH
 to source the notes config file and then restart the shell session.
 
@@ -116,12 +110,12 @@ notes_extension=''
 # set to '' (null) to have notes print the full filepath of the file instead.
 pathlength="$(echo $mypath/ | wc -m)"
 
-# the below line is used for auto-completion with tabbing. to enable this feature add the strings:
-# '. ~/.notes.conf' 
-# 'alias notes="source ~/.notes.conf && notes" #assumes 'notes' is in your $PATH
-# to the end of your ~/.bashrc or ~/.zshrc file
+# To enable auto-complete, alias this program as shown below in ~/.bashrc after ensuring 'notes' exists in a directory in your $PATH
+# Append this line below to the end of your ~/.bashrc or ~/.zshrc file:
+# 'alias notes="source ~/.notes.conf && notes"
 
 #------Do Not Modify These Lines-----
+## runs a completion script that queries your path(s), ignores errors if the path is empty and inserts from your input to populate strings
 complete -W "$(q=($mypath/*) 2>/dev/null; <<<${q[@]##*/})" notes
 complete -W "$(q=($mypath/$workdir/*) 2>/dev/null; <<<${q[@]##*/})" notes
 #------Do Not Modify These Lines-----
@@ -196,50 +190,59 @@ USAGE:
 $package {options} [target-note-name]
 [target-note-name] is always a string
 
-OPTIONS:
+OPTIONS AND FLAGS:
 
-    -h, --help                show brief help
-    
+    COMMAND                   DESCRIPTION                      
+    (ALTERNATIVE COMMAND)
+
+    -h                       show brief help
+    (--help)
+
+
     //PROJECT NAVIGATION COMMANDS:
-    -l, --list                list note titles for current project target project
-    (-ls|--list-notes)
+    ------------------------------
+    --project <name>          change to a target project or create a new project. Name the new folder or specify 'default' or '..' to return to top
+    (--new-project|--new-folder)   
 
-    -la,                      list note titles in all projects (may be noisy depending on note density)
-    (--list-all)
-
-    -lp,                      list all available projects
-    (--projects|-lf|-ld|--list-folders|--list-directories)
-
-    --project                 change to a target project or create a new project (equivalent)
-    (--new-project)           accepts '..' as target project-name when in a sub-project to return to project default
-
-    --del-proj                delete project (cannot delete project default, cannot delete project with notes remaining)
+    --del-proj <name>         delete project (cannot delete project default, cannot delete project with notes remaining)
     (--delete-project|--rmdir)
 
+
     //FILE SEARCH COMMANDS:
-    -g                        greps quoted string match + 2 lines appended output (uses '-i' option by default)
+    ------------------------------
+    -l                        list note titles for current project target project
+    (--list|-ls|--list-notes)
+
+    -la                       list note titles in all projects (may be noisy depending on note density)
+    (--list-all)
+
+    --projects                list all available projects
+    (-lp|--lp|--list-folders|--folders)
+
+    -g <string>               greps quoted string (use quotes for multi-word) match + 2 lines appended output (uses '-i' option by default)
     (--grep)
 
-    -f                        find file - uses string match (accepts quotes) and displays note titles with positive hit in local project
+    -f <string>               find file - uses string match (accepts quotes) and displays note titles with positive hit in local project
     (-k|--find|--search)      or all projects when called from default project: $package -k "string"
 
 
-    //FILE EDITING AND MANAGEMENT COMMANDS:
-    -n,                       opens $myeditor in ${mypath}/<note_name> (sets a filetype if set in settings)
+    //FILE EDITING COMMANDS:
+    ------------------------------
+    -n <note-name>            opens $myeditor in ${mypath}/<note_name> (sets a filetype if set in settings)
     (--new)                   name the file explicitly with filetype if desired (notes -n myfile.md)
 
-    -e                        opens $myeditor in ${mypath}/<note_name> but does not append a filetype extension
+    -e <note-name>            opens $myeditor in ${mypath}/<note_name> when named - currently works the same as (-n)
     (--edit)
 
-    -d                        deletes note: notes -d <note_name> --> (ask to confirm=true)
+    -d <note-name>            deletes note: notes -d <note_name> --> (ask to confirm=true)
     (--delete)
 
-    -d!                       delete without asking. (NOTE - USE CAUTION - DELETED NOTES CANNOT BE RECOVERED)
-    (--delete!)               *depreciated - will be removed in a future release
-
-    -p                        prints content of note directly to stdout via 'cat' for copy/paste from the shell
+    -p <note-name>            prints content of note directly to stdout via 'cat' for copy/paste from the shell
     (--print)
 
+
+    //MANAGEMENT COMMANDS:
+    ------------------------------
     -v                        prints the current version of the software
     (--version)
 
@@ -247,6 +250,7 @@ OPTIONS:
 
 
     //USAGE EXAMPLES:
+    ------------------------------
     # open a file with your default reader: currently set to $myreader
     $package example #open the note named 'example' for viewing.
 
@@ -280,9 +284,8 @@ OPTIONS:
     # print version settings:
     $package -v
     
-    to enable autocompletion, add the following lines to your ~/.bashrc profile:
+    to enable autocompletion, add the following alias to your ~/.bashrc profile:
     ~~~
-    . ~/.notes.conf
     alias notes='. ~/.notes.conf && notes'
     ~~~
 
@@ -311,7 +314,7 @@ then
    to enable autocompletion, add the following lines to your ~/.bashrc profile:
    ~~~
    . ~/.notes.conf
-   alias $package='. ~/.notes.conf && $package'
+   alias notes='. ~/.notes.conf && notes'
    ~~~
 EOF
 fi
@@ -333,19 +336,12 @@ fi
 while test $# -gt 0; do #general while loop to lock behavior surrounding case options. 
   case "$1" in
     -h|--help) 
-      #TODO - UPDATE HELP
       shift
       help_block
       break
       ;;
-    # -i|--interactive)
-    #   #TODO - IMPLEMENT FEATURE
-    #   shift
-    #   MAIN_MENU ##launch point? - sub-menus called from there?
-    #   ;;
     -g|--grep) #cat's inexact match + 2 following lines on context. uses -w flag to ensure word match to escape partial-string match.
       #usage: notes -g "<string>" --> pulls matching phrase + 2 appended lines from existing notes + lists note name
-      #FEATURE IMPLEMENTED
       shift
       if [ ! $workdir ] #workdir unset, therefore referencing DEFAULT (Should we set default explicitly or assume null?)
           then #search the default directory RECURSIVELY to call all projects:
@@ -370,7 +366,6 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
         ;;
     -n|--new) #create new note or edit existing note (*if specify exact note name)
        #usage: notes -n new_note_<date> --> creates a new file and opens it with selected editor (vim/nano)
-       #TODO - FIX THIS SO IT ONLY APPENDS A FILE EXTENSION IF ONE DOES NOT EXIST
       shift
       if [ ! $workdir ] #no workdir specified, create note at default/top-level
         then
@@ -409,7 +404,7 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
               $myeditor $mypath/$workdir/"$@""$notes_extension"
           fi
       fi
-      break #needed?
+      break
       ;;
     -l|-ls|--list|--list-notes) #list all note names for reference (useful when you've created new notes and haven't refreshed session for tab-complete)
        #usage: notes -l --> list all notes
@@ -419,7 +414,7 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
          ls --color --group-directories-first $mypath/$2 # call the sub-dir if specified
        else
         echo "you are currently in project $workdir - displaying only local notes. Change project to default to see more or use -la"
-         ls --color --group-directories-first $mypath/$workdir
+         ls --color --group-directories-first $mypath/$workdir/$2
        fi
         break
       ;;
@@ -427,7 +422,7 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
        ls --color --group-directories-first -R $mypath/
        break
       ;;
-    -lp|-lf|-ld|--list-folders|--list-directories|--projects) ## Acquire folder names for navigation:
+    --projects|-lp|--lp|--list-folders|--folders) ## Acquire folder names for navigation:
       # usage notes -lf <folder-name> --> list notes in folder
       echo "Top level project directory: (default) at $mypath - listing nested projects:"
       echo "Projects:"
@@ -436,7 +431,7 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
       for i in $(ls -d --color $mypath/*/); do echo $i | awk -F "/" {'print $(NF-1)'}; done 
       break
       ;;
-    --project|--new-project) #workdir defined
+    --project|--new-project|--new-folder) #workdir defined
       # define which project you want to work in, if folder doesn't exist, prompt to create one
       # if project name is left blank, report where we are, if project name is 'default' return to top-level
       # if project name is specified, move into it
@@ -499,7 +494,6 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
       break
       ;;
     --del-proj|--delete-project|--rmdir)
-        # TODO - implement project deletion
         # evaluate if directory is clear - if it is - ask to delete folder, if it is not, inform notes need to be moved
         if [ ! -z "$2" ] #if arg is NOT null (arg is sent)
         then
@@ -600,6 +594,7 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
         echo "currently in project default at $mypath - to move files from project A to project B, specify the origin project name:"
         echo "for example: $package -mv <project1>/<note-name> <project2>"
         echo "otherwise, change project context and export from there: $package -mv <note-name> <target-project>"
+        echo "use --rename to rename files, --mv does not allow file identifier changes"
         echo ""
         if [ -f $mypath/$2 ] #confirm find the file
           then
@@ -652,6 +647,7 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
       else #workdir IS set - evaluate local: ##========## HANDLING STARTS HERE FOR WORKDIR BEHAVIOR - SAME AS ABOVE BUT LOCAL
         echo "currently in project: $workdir - to move a file out of a DIFFERENT project - change to that project first and export, OR move to 'default' and include path"
         echo "for example: $package -mv <project>/<note> <target-project>"
+        echo "use --rename to rename files, --mv does not allow file identifier changes"
         echo ""
           if [ -f $mypath/$workdir/$2 ] #confirm find the file locally in this project
           then
@@ -706,6 +702,63 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
     fi
     break
       ;;
+    --rename) #rename a file (TODO: merge with --mv)
+      #TODO _ FIX THIS LOGIC
+      #starting fresh with logic:
+      if [ ! $workdir ] # we are not in a project
+        then 
+          if [ -f $mypath/$2 ] #confirm find the file
+            then
+              if [ ! -z $3 ] #confirm $3 is not null
+                then
+                  echo "rename file $2 to $3 ? (y/n)"
+                  read answer
+                  case $answer in
+                  y|Y)
+                    echo "renaming file"
+                    mv $mypath/$2 $mypath/$3
+                    ;;
+                  n|N)
+                    echo "aborting change"
+                    ;;
+                  *)
+                    echo "non y/n answer returned, aborting"
+                    ;;
+                  esac
+                else
+                  echo "please insert new filename with optional filetype extension - usage: notes --rename <filename> <new-filename>"
+              fi
+            else 
+              echo "please insert filename to modify"
+          fi
+        else # we ARE in a project
+          if [ -f $mypath/$workdir/$2 ] # confirm find the file
+            then
+              if [ ! -z $3 ] #confirm $3 is not null
+                then
+                  echo "rename file $2 to $3? (y/n)"
+                  read answer
+                  case $answer in
+                    y|Y)
+                      echo "renaming file"
+                      mv $mypath/$workdir/$2 $mypath/$workdir/$3
+                    ;;
+                    n|N)
+                      echo "aborting change"
+                    ;;
+                    *)
+                      echo "non y/n answer returned, aborting"
+                    ;;
+                  esac
+                else
+                  echo "please insert new filename with optional filetype extension - usage: notes --rename <filename> <new-filename>"
+              fi
+            else
+              echo "please insert filename to modify"
+          fi
+      fi
+      break  
+      ;;
     --settings) #launch editor on local settings panel
       #usage: notes --settings --> launch selected editor program (vim/nano) on ~/.notes.conf
       shift
@@ -714,7 +767,6 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
       ;;
     -p | --print) #dump contents of note straight to stdout (useful if you've set default notes command to 'less/more/tail' or another buffer)
       #usage: notes -p notes_on_tcpdump --> stdout contents of note.
-      #FEATURE IMPLEMENTED
       shift
       if [ ! $workdir ]
         then

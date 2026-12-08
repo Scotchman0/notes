@@ -6,91 +6,210 @@ Feel free to use/modify/share/contribute
 ~WR/Scotchman0
 
 # notes - your local library of quick notes
+
+Based on the [Zettelkastan method of notetaking](https://zettelkasten.de/overview/) this tool is designed to help facilitate fluid notetaking and recall on-demand without leaving your command line/shell. This tool is written entirely in **bash** and requires no dependencies and is expected to work on basically anything you boot it up on, but was largely written for linux and raspberry pis and the like. 
+
+The tool is customizable and allows for interfacing with different readers and writing programs as an organizing layer. By default, the application will create a folder called `~/my-notes/` and all notes you create will land in this directory. Starting in version `6.0` and later, sub-directories called `projects` can now be leveraged to create categories for your notes and organize them without sacrificing searchability. 
  
-notes are stored by default in ~/my-notes 
 
-settings (like your default save path) and preferred editor/reader are managed in: `~/.notes.conf`
-
-you can edit the file directly with `notes --settings`
-
-# Options you can configure:
+# Customizable by default:
 `notes --settings` to open the settings panel and change the following:
-- Reader selection: uses CAT by default to print to cli, but can update to any other binary/executable or option set like 'glow -p' 'less' 'xdg_open' 'firefox' for example
-- editor: defaults to `vi` for universal access, but can be updated to anything that can write to text: `vim, nano, subl` etc
-- default file extension (default `null`) can define that notes save as markdown: `.md,.txt,.log` (requires dot prefix) etc. 
-- path to save notes in: defaults to `~/my-notes/` (auto-created) but you can redirect this anywhere more convenient like a common directory or secure log location.
+- Reader selection: uses CAT by default to print to cli, but can update to any other binary/executable or option set like `glow -p` `less` `xdg_open` or `firefox` for example.
 
-# Settings:
-~~~
-mypath=~/my-notes #where you will save notes for query (leave out the trailing slash)
-myeditor=vim #default editor for creating new notes with -n option
-myreader=less #cat is default, can change to any other view option like less|subl|glow|<your_reader_app> - accepts quoted commands
-pathlength="$(echo $mypath/ | wc -m)" #trims the start of the path so that -k only shares filenames
-notes_extension= #left blank (default) can update a default for easy export - accepts .md|.log|.txt|etc
-~~~
+- editor: defaults to `vi` for universal access at install, but can be updated to anything that can write to text to suit your needs: `vim, nano, subl, libreoffice` etc. If you aren't familiar with `vi`, open the file `~/.notes.conf` after running `notes -h` once to create the config file, and then change `myeditor` to something like `nano` or other writing tool you are more comfortable with.
 
+- The notes tool does not automatically append a filetype by default, and this configuration is determined by the variable **notes_extension** (default `null`). Setting this option to something like `.md,.txt,.log` (requires dot prefix) will auto-append the extension when you name a new note for you. If you set the extension to **.txt** for example, leaving the note name blank: `mycoolnote` will auto-update to: `mycoolnote.txt`, and `mycoolnote.md` will be respected/saved as a markdown because specified. 
+
+You can always name the file type yourself if preferred, but file extensions are NOT REQUIRED for this tool to function - ease of access is purpose of the tool, and file-extensions, while helpful for export and visibility in other systems, are not a requirement if you're opening files in the shell, though a .md file will display differently than a .txt in an editor or reader like `vim`, it may not matter if your note is a reminder about a process you used to fix the internet that one time on your home router for example.
+
+# Organization and handling update in version 6.0 and later!
+- Notes automatically defaults to `~/my-notes/` (auto-created) but you can redirect this anywhere more convenient like a common directory or secure log location. Sub-projects are nested under the **default** project (~/my-notes). Projects can be created under that default folder: `~/my-notes/poetry` or `~/my-notes/code-review` or `~/my-notes/tips-and-tools`
+
+- List your projects with: `notes --projects` and select (or create) your project with `notes --project <project-name>`
+
+- Move a file from one project to another with the `--mv` function: `notes --mv <note-name> <target-project>`
+
+- 
+
+
+# User modifiable Settings: (run `notes --settings` to modify or edit the file: `~/.notes.conf` directly:)
+~~~
+# Default Directory for Notes storage (leave out trailing slash on target dir):
+mypath=~/my-notes
+
+# Current Working directory (set null by default) will be dynamically updated by notes during use for context mapping
+workdir=
+
+# Default editor for creating new notes with -n option (initially set to vi for most common compatability but accepts any file editor in your path)
+# examples: vi, vim, nano, subl, libreoffice
+myeditor=vi
+
+# Default Display handler (How do you want your notes to be presented to you for viewing?)
+# examples: cat, less, more, glow, firefox
+myreader=cat
+
+# Default Filetype extension: (accepts .md|.log|.txt etc) Set to null by default so you can name files explicitly during creation or skip entirely
+# when unset - notes are named as filename with no extension, but are just text files and can be renamed or opened with any reader
+# be aware that when set the system will auto-append if left blank, and will no longer accept a no-extension filename.
+notes_extension=''
+~~~
 
 # getting started with notes: 
-1. clone this repository
-2. make notes executable with $ sudo chmod a+x ./notes
-3. make a softlink in ~/bin:
-> ln -s ~/path/to/github/notes/notes ~/bin/notes
-4. Call `notes` once from your shell so that it creates the config file and steps-through setup.
-5. Set up autocompletion tabbing in your `~/.bashrc` by adding the following lines to that file:
+
+1. clone this repository: `git clone https://github.com/scotchman0/notes`
+
+2. ensure `notes` is executable - cd into the notes folder and run the following: `$ chmod +x notes`
+
+2. make a softlink in your ~/bin directory (or another folder in your $PATH:)
+`$ ln -s ~/path/to/github/notes/notes ~/bin/notes`
+
+3. Set up autocompletion tabbing in your `~/.bashrc` by appending the following lines to that file:
 ~~~
-. ~/.notes.conf
 alias notes='. ~/.notes.conf && notes'
 ~~~
-The aliasing will pre-reference the config file 
 
-this makes the executable 'notes' immediately available if ~/bin is a part of your $PATH
+4. Run `notes` once with no arguments from your terminal to execute the auto setup or `notes -h` for help or 'notes example' for a welcome file example that provides options on getting started + basic usage.
 
-4. type 'notes' into commandline and press return to create the default conf variables and default save location, then modify ~/.notes.conf if desired. 
-5. type 'notes -h' for help or 'notes example' for a welcome file example that provides options on getting started + basic usage.
+# updating notes if you have an older version:
 
-# updating notes:
-Notes will automatically update itself if you pull the new binary and make the required changes to the config file while preserving your previous setings.
+Notes will automatically update itself if you pull the new binary from github and will make the required changes to the config file while preserving your previous setings for the user-variables. It is recommended to ensure that your `~/.bashrc` has the following lines added to ensure that project auto-completion works after updating. Using an alias as exampled below ensures we always source the config file before executing the command string so that note indexes are populated in the shell.
 
-# USAGE:
+~~~
+alias notes='. ~/.notes.conf && notes'
+~~~
 
-`notes {options} {note-name}`
+# USAGE: (also visible with: $ notes --help)
+
+`notes {options} {arguments}`
 
 
 ~~~
- settings                  opens the ~/.notes.conf file for modification
- -h, --help                show brief help
- -l, --list= LIST NOTES    list all note titles (tab doesn't populate until next shell launch)
- -g, --grep=GREP STRING    greps match + 2 lines following in library (-i is enabled so not exact match)
- -k, --search              searches for string match (use quotes) and displays note titles with positive hit
- -n, --new=NEW NOTE/edit   opens ${editor} in /home/sunbro/my-notes/<note_name> (sets a filetype extension if set in settings)
- -e, --edit                opens ${editor} in /home/sunbro/my-notes/<note_name> but does not append a filetype extension
- -d, --delete              deletes note: notes -d <note_name> --> (ask to confirm=true)
- -d! --delete!             delete without asking: notes -d! <notename>  --> (deleted)
- -p  --print | print       prints content of note directly to stdout instead of opening it with a reader for copy/paste
+OPTIONS AND FLAGS:
 
-examples: 
-`notes -n testnote` #create (or edit) a note named: `testnote`
-`notes settings` #open settings panel for adjusted configuration options
+    COMMAND                   DESCRIPTION                      
+    (ALTERNATIVE COMMAND)
 
+    -h                       show brief help
+    (--help)
+
+
+    //PROJECT NAVIGATION COMMANDS:
+    ------------------------------
+    --project <name>          change to a target project or create a new project. Name the new folder or specify 'default' or '..' to return to top
+    (--new-project|--new-folder)   
+
+    --del-proj <name>         delete project (cannot delete project default, cannot delete project with notes remaining)
+    (--delete-project|--rmdir)
+
+
+    //FILE SEARCH COMMANDS:
+    ------------------------------
+    -l                        list note titles for current project target project
+    (--list|-ls|--list-notes)
+
+    -la                       list note titles in all projects (may be noisy depending on note density)
+    (--list-all)
+
+    --projects                list all available projects
+    (-lp|--lp|--list-folders|--folders)
+
+    -g <string>               greps quoted string (use quotes for multi-word) match + 2 lines appended output (uses '-i' option by default)
+    (--grep)
+
+    -f <string>               find file - uses string match (accepts quotes) and displays note titles with positive hit in local project
+    (-k|--find|--search)      or all projects when called from default project: $ notes -k "string"
+
+
+    //FILE EDITING COMMANDS:
+    ------------------------------
+    -n <note-name>            opens <editor> in ${mypath}/<note_name> (sets a filetype if set in settings)
+    (--new)                   name the file explicitly with filetype if desired (notes -n myfile.md)
+
+    -e <note-name>            opens $myeditor in ${mypath}/<note_name> when named - currently works the same as (-n)
+    (--edit)
+
+    -d <note-name>            deletes note: notes -d <note_name> --> (ask to confirm=true)
+    (--delete)
+
+    -p <note-name>            prints content of note directly to stdout via 'cat' for copy/paste from the shell
+    (--print)
+
+
+    //MANAGEMENT COMMANDS:
+    ------------------------------
+    -v                        prints the current version of the software
+    (--version)
+
+    --settings                opens the settings panel and allows modification of the default configuration/experience
+
+
+    //USAGE EXAMPLES:
+    ------------------------------
+    # open a file with your default reader: currently set to $myreader
+    $ notes example #open the note named 'example' for viewing.
+
+    # grep for a string in existing notes:
+    $ notes -g 'welcome' #greps for existing notes with the word 'welcome' + two subsequent lines for context and the note name
+
+    # search for a string in current project (or sub-project if in default and includes path):
+    $ notes -k 'welcome' #searches for string match within target notes in available project and returns note name hits.
+
+    # create a new note or edit an existing note
+    $ notes -n new_note # runs $myeditor at ${mypath}/new_note
+
+    # change target directories for work contexts:
+    $ notes --project my_book #changes to existing directory $mypath/my_book or prompts to create it
+
+    # list available projects available to work in:
+    $ notes --projects #prints list of available projects including default which is top-level
+
+    # delete a project:
+    $ notes --del-proj drafting #checks to determine if project drafting is empty, if it is, prompts for deletion of folder
+
+    # move a note from project A to project B:
+    (while in project "drafts")
+    $ notes -mv first_draft.md editing_project #moves file first_draft.md to project "editing_project"
+    (while in project default, moving a file from folder "drafts")
+    $ notes -mv drafts/first_draft.md editing_project #moves target file from subdirectory drafts/ to target subdirectory editing_project
+
+    # print a file to stdout (cat the contents of the file for piping elsewhere)
+    $ notes -p <note-name> #overrides reader settings and sends content to STDOUT
+
+    # print version settings:
+    $ notes -v
+
+    to learn more, try the command: 'notes example'
 ~~~
  
  ![Screenshot_20210824_122451](https://user-images.githubusercontent.com/35974491/130654524-59f26288-1fba-44a8-b461-162695795020.png)
  
 
-try the command: 'notes example' for getting started
+try the command: **notes example** for getting started
 
 
+# tab auto-completion in version 6.0 and later requires the following in your ~/.bashrc config:
 
-# tab auto-completion:
-
-I have implemented a line in the ~/.notes.conf file that will enable tab completions following 'notes' command to reference the library. 
-However, it is sourced at shell launch, (which means your tab-list will only refresh when you launch a new shell session for now. use notes -l to see all notes if you don't want to leave session to refresh) and requires an appendation to your ~/.bashrc or ~/.zshrc profile:
-
-to enable tab completion simply follow the prompts during first time use, or if setting up later:
-
-> echo ". ~/.notes.conf" >> ~/.bashrc
+~~~
+alias notes='. ~/.notes.conf && notes'
+~~~
  
  
  # EXAMPLE of quick recall/match/grep features:
  
 ![Screenshot_20210824_122737](https://user-images.githubusercontent.com/35974491/130654683-d4eb0a44-6300-4509-9d38-e08c88211d09.png)
+
+
+# PATCH NOTES
+//Release 6.0.1
+#Major revision updates:
+~~~
+# - Added note folder handling and subdirectory navigation
+# - File renaming and movement
+# - File search and grep to be work directory dependent
+# - Added multiple new navigational flows and sub-flags
+# - versioning reporting
+# - Modification of auto-append filetype feature to ignore existing filetypes
+# - Modification of auto-complete feature to stop trimming filename extensions if present
+# - Preserved legacy file handling behavior to prevent user impacts
+# - removed -d! option due to increased risk to data loss and visibility impacts across folders
+~~~
