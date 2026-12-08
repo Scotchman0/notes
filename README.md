@@ -128,6 +128,11 @@ OPTIONS AND FLAGS:
     -e <note-name>            opens $myeditor in ${mypath}/<note_name> when named - currently works the same as (-n)
     (--edit)
 
+    --rename <note-name>      rename a note, to update with a file extension or change the title directly in same project
+
+    --mv <note-name> <proj>   move a note from current dir to target project (does not support rename on move currently)
+    (--move|-mv)
+
     -d <note-name>            deletes note: notes -d <note_name> --> (ask to confirm=true)
     (--delete)
 
