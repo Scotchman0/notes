@@ -205,7 +205,7 @@ alias notes='. ~/.notes.conf && notes'
 
 
 # PATCH NOTES
-//Release 6.0.1
+//Release 6.0.0
 #Major revision updates:
 ~~~
 # - Added note folder handling and subdirectory navigation
