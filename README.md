@@ -107,6 +107,9 @@ OPTIONS AND FLAGS:
     -l                        list note titles for current project target project
     (--list|-ls|--list-notes)
 
+    -lt                       list notes - sort by last modified (time - similar to 'ls -lrt' - latest at bottom)
+    (--latest)
+
     -la                       list note titles in all projects (may be noisy depending on note density)
     (--list-all)
 
@@ -144,6 +147,9 @@ OPTIONS AND FLAGS:
     ------------------------------
     -v                        prints the current version of the software
     (--version)
+
+    -s                        prints stats for the target note (line, count, word count, date/time last modified)
+    (--stats)
 
     --settings                opens the settings panel and allows modification of the default configuration/experience
 
