@@ -1,7 +1,7 @@
 # notes
 simple CLI notes-app, for quick-reference on the fly, like TLDR but with your own entries for faster lookup
 
-Feel free to use/modify/share/contribute. NO AI was used for this project, and I will reject PRs submitted by AI tools, or appear to be heavily influenced by AI systems. The challenge is the point. 
+Feel free to use/modify/share/contribute. NO AI was used for this project, and I will reject PRs submitted by AI tools, or appear to be heavily influenced by AI systems. The challenge is the point. The project is written in bash, and is designed to have as few dependencies as possible, using only what ships with a lightweight linux install.
 
 ~WR/Scotchman0
 
@@ -9,16 +9,19 @@ Feel free to use/modify/share/contribute. NO AI was used for this project, and I
 
 Based on the [Zettelkastan method of notetaking](https://zettelkasten.de/overview/) this tool is designed to help facilitate fluid notetaking and recall on-demand without leaving your command line/shell. This tool is written entirely in **bash** and requires no dependencies and is expected to work on basically anything you boot it up on, but was largely written for linux and raspberry pis and the like. 
 
-The tool is customizable and allows for interfacing with different readers and writing programs as an organizing layer. By default, the application will create a folder called `~/my-notes/` and all notes you create will land in this directory. Starting in version `6.0` and later, sub-directories called `projects` can now be leveraged to create categories for your notes and organize them without sacrificing searchability. 
+The tool is customizable and allows for interfacing with different readers and writing programs as an organizing layer. By default, the application will create a folder called `~/my-notes/` and all notes you create will land in this directory. Starting in version `6.0` and later, sub-directories called `projects` can now be leveraged to create categories for your notes and organize them without sacrificing search-ability. 
  
 
 # Customizable by default:
-`notes --settings` to open the settings panel and change the following:
-- Reader selection: uses CAT by default to print to cli, but can update to any other binary/executable or option set like `glow -p` `less` `xdg_open` or `firefox` for example.
+Notes is effectively a glorified wrapper and organizing system for text files. It can be used to call your preferred writing software and viewer to review your files, and can be used to organize your thoughts, document findings, or even write a book! The notes command acts as a shortcut to call your preferred editing software and create a file or modify a file without having to think about it. Think of it like a digital filing cabinet where you can fire off a quick idea or note to yourself for the future and find it again easily without leaving the command line.
 
-- editor: defaults to `vi` for universal access at install, but can be updated to anything that can write to text to suit your needs: `vim, nano, subl, libreoffice` etc. If you aren't familiar with `vi`, open the file `~/.notes.conf` after running `notes -h` once to create the config file, and then change `myeditor` to something like `nano` or other writing tool you are more comfortable with.
+After installation and setup, run `notes -v` once to kickstart the config if you haven't done so, then run `notes --settings` to open the settings panel and review the following:
+- Reader selection **myreader**: uses `cat` by default to print to cli when getting started, but you can (and should) update to any other binary/executable or option set like `bat` (my preference), `glow` `less` `xdg_open` or `firefox` for example. If passing an argument like a pager command to your reader, wrap the command in quotes:
+`myreader='bat --wrap=word'` or `myreader='glow -p'`, otherwise accepts commands available in your path: `myreader=less`
 
-- The notes tool does not automatically append a filetype by default, and this configuration is determined by the variable **notes_extension** (default `null`). Setting this option to something like `.md,.txt,.log` (requires dot prefix) will auto-append the extension when you name a new note for you. If you set the extension to **.txt** for example, leaving the note name blank: `mycoolnote` will auto-update to: `mycoolnote.txt`, and `mycoolnote.md` will be respected/saved as a markdown because specified. 
+- editor selection **myeditor**: defaults to `vi` for universal access at installation + immediate access to the settings, but can be updated to anything that can write to text to suit your needs: `vim, nano, subl, libreoffice` etc. If you aren't familiar with `vi`, open the file `~/.notes.conf` with your preferred editor after running `notes -h` once to create the config file during startup, and then change `myeditor=vi` to something else: `myeditor=nano` or other writing tool you are more comfortable with that is installed on your machine.
+
+- The notes tool does not automatically append a filetype by default, and this configuration is determined by the variable **notes_extension** (default `null`). Setting this option to something like `.md,.txt,.log` (requires dot prefix) will auto-append the extension when you name a new note for you. If you set the extension to **.txt** for example, leaving the note name blank: `mycoolnote` will auto-update to: `mycoolnote.txt`, and `mycoolnote.md` will be respected/saved as a markdown because it was specified. 
 
 You can always name the file type yourself if preferred, but file extensions are NOT REQUIRED for this tool to function - ease of access is purpose of the tool, and file-extensions, while helpful for export and visibility in other systems, are not a requirement if you're opening files in the shell, though a .md file will display differently than a .txt in an editor or reader like `vim`, it may not matter if your note is a reminder about a process you used to fix the internet that one time on your home router for example.
 
