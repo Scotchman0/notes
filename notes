@@ -1,10 +1,10 @@
 #!/bin/bash
 #reference table for quicknotes similar to tldr but for specific function calls
 #Author: Will Russell (Scotchman0) (Written for the fun of it to flex my skills, so no AI was used for this project)
-#Patch date: 12/07/26
+#Patch date: 1/1/27
 
 #versioning release
-RELEASE=v6.0.0
+RELEASE=v6.0.1
 CONFIG=~/.notes.conf
 
 ########################################################################################
@@ -60,26 +60,6 @@ EOF
 fi
 }
 
-patch_handler() {
-  #evaluate if ~/.notes.conf has a matching VERSION var - and if it does - no action, if it doesn't - update with new ~/.notes.conf
-  #and set the variables back if user has modified them to avoid breaking workflow
-  #stash existing variables:
-  TEMP_PATH=$mypath
-  TEMP_READER=$myreader
-  TEMP_EDITOR=$myeditor
-  TEMP_EXTENSION=$notes_extension
-  TEMP_WORKDIR=$workdir
-  update_config
-  #re-set variables:
-  sed -i "/^mypath=/c\mypath=$TEMP_PATH" $CONFIG
-  sed -i "/^myreader=/c\myreader=$TEMP_READER" $CONFIG
-  sed -i "/^myeditor=/c\myeditor=$TEMP_EDITOR" $CONFIG
-  sed -i "/^workdir=/c\workdir=$TEMP_WORKDIR" $CONFIG
-  sed -i "/^notes_extension=/c\notes_extension=$TEMP_EXTENSION" $CONFIG
-  echo "notes has been updated to $RELEASE"
-}
-
-
 update_config() {
 cat <<'EOF' > $CONFIG
 # Notes configuration file (can be edited directly or with `notes --settings`)
@@ -118,13 +98,14 @@ pathlength="$(echo $mypath/ | wc -m)"
 ## runs a completion script that queries your path(s), ignores errors if the path is empty and inserts from your input to populate strings
 complete -W "$(q=($mypath/*) 2>/dev/null; <<<${q[@]##*/})" notes
 complete -W "$(q=($mypath/$workdir/*) 2>/dev/null; <<<${q[@]##*/})" notes
+notes_version=
 #------Do Not Modify These Lines-----
 EOF
 
-#inject current version into the release unless it's already matching (e.g. patch versus install)
-if [ -z $notes_version ] 
+#inject current version into the release if upgrading from a pre-versioning release unless it's already matching (e.g. patch versus install)
+if [[ $RELEASE != $notes_version ]] 
   then
-  echo notes_version=$RELEASE >> $CONFIG
+    sed -i "/^notes_version=/c\notes_version=$RELEASE" $CONFIG #replace the existing version line with the RELEASE value.
 fi
 }
 
@@ -156,7 +137,7 @@ patch_handler(){
   sed -i "/^myeditor=/c\myeditor=$TEMP_EDITOR" $CONFIG
   sed -i "/^workdir=/c\workdir=$TEMP_WORKDIR" $CONFIG
   sed -i "/^notes_extension=/c\notes_extension=$TEMP_EXTENSION" $CONFIG
-  echo "notes has been patched to $notes_version "
+  echo "notes has been patched to $RELEASE"
 fi
 }
 
@@ -213,6 +194,9 @@ OPTIONS AND FLAGS:
     -l                        list note titles for current project target project
     (--list|-ls|--list-notes)
 
+    -lt                       list notes - sort by last modified (time - similar to 'ls -lrt' - latest at bottom)
+    (--latest)
+
     -la                       list note titles in all projects (may be noisy depending on note density)
     (--list-all)
 
@@ -250,6 +234,9 @@ OPTIONS AND FLAGS:
     ------------------------------
     -v                        prints the current version of the software
     (--version)
+
+    -s                        prints stats for the target note (line, count, word count, date/time last modified)
+    (--stats)
 
     --settings                opens the settings panel and allows modification of the default configuration/experience
 
@@ -422,6 +409,18 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
          ls --color --group-directories-first $mypath/$workdir/$2
        fi
         break
+      ;;
+    -lt|--latest) # list all notes in project by creation date - reversed order (latest at bottom)
+      if [ -z $workdir ] #not in project
+        then
+          # print the list of notes but append the file modified date times and sort reversed order. Print date and name, skip owner details/perms.
+          ls --color --group-directories-first -lrt $mypath/$2 | awk '{ s = ""; for (i = 6; i <= NF; i++) s = s $i " "; print s }'
+        else
+          # print the list of notes but append the file modified date times and sort reversed order. Print date and name, skip owner details/perms.
+          echo "you are currently in project $workdir - displaying only local notes, change project to default to see more or use -la"
+          ls --color --group-directories-first -lrt $mypath/$workdir/$2 | awk '{ s = ""; for (i = 6; i <= NF; i++) s = s $i " "; print s }'
+        fi
+        break 
       ;;
     -la|--list-all) # list all notes in tree format (can be noisy)
        ls --color --group-directories-first -R $mypath/
@@ -780,6 +779,26 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
           cat $mypath/$workdir/"$@"
       fi
       break
+      ;;
+    -s | --stats) # print note info
+      shift
+      if [ ! $workdir ] # we are not in a project
+        then
+          linecount=$(wc -l $mypath/"$@" | awk {'print $1'})
+          echo "Line count: $linecount"
+          wordcount=$(wc -w $mypath/"$@" | awk {'print $1'})
+          echo "Word count: $wordcount"
+          modifydate=$(stat $mypath/"$@"| grep Modify | awk {'print $2,$3'} | awk -F '.' {'print $1'})
+          echo "last modified: $modifydate"
+        else
+          linecount=$(wc -l $mypath/$workdir/"$@" | awk {'print $1'})
+          echo "Line count: $linecount"
+          wordcount=$(wc -w $mypath/$workdir/"$@" | awk {'print $1'})
+          echo "Word count: $wordcount"
+          modifydate=$(stat $mypath/$workdir/"$@"| grep Modify | awk {'print $2,$3'} | awk -F '.' {'print $1'})
+          echo "last modified: $modifydate"
+        fi
+        break
       ;;
     -v | --version) #print version info
       shift
