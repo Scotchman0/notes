@@ -251,6 +251,9 @@ OPTIONS AND FLAGS:
     -v                        prints the current version of the software
     (--version)
 
+    -s                        prints stats for the target note (line, count, word count, date/time last modified)
+    (--stats)
+
     --settings                opens the settings panel and allows modification of the default configuration/experience
 
 
@@ -780,6 +783,26 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
           cat $mypath/$workdir/"$@"
       fi
       break
+      ;;
+    -s | --stats) # print note info
+      shift
+      if [ ! $workdir ] # we are not in a project
+        then
+          linecount=$(wc -l $mypath/"$@" | awk {'print $1'})
+          echo "Line count: $linecount"
+          wordcount=$(wc -w $mypath/"$@" | awk {'print $1'})
+          echo "Word count: $wordcount"
+          modifydate=$(stat $mypath/"$@"| grep Modify | awk {'print $2,$3'} | awk -F '.' {'print $1'})
+          echo "last modified: $modifydate"
+        else
+          linecount=$(wc -l $mypath/$workdir/"$@" | awk {'print $1'})
+          echo "Line count: $linecount"
+          wordcount=$(wc -w $mypath/$workdir/"$@" | awk {'print $1'})
+          echo "Word count: $wordcount"
+          modifydate=$(stat $mypath/$workdir/"$@"| grep Modify | awk {'print $2,$3'} | awk -F '.' {'print $1'})
+          echo "last modified: $modifydate"
+        fi
+        break
       ;;
     -v | --version) #print version info
       shift
