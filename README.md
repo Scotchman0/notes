@@ -216,16 +216,4 @@ alias notes='. ~/.notes.conf && notes'
 
 
 # PATCH NOTES
-//Release 6.0.0
-#Major revision updates:
-~~~
-# - Added note folder handling and subdirectory navigation
-# - File renaming and movement
-# - File search and grep to be work directory dependent
-# - Added multiple new navigational flows and sub-flags
-# - versioning reporting
-# - Modification of auto-append filetype feature to ignore existing filetypes
-# - Modification of auto-complete feature to stop trimming filename extensions if present
-# - Preserved legacy file handling behavior to prevent user impacts
-# - removed -d! option due to increased risk to data loss and visibility impacts across folders
-~~~
+# Latest patch: 6.0.1 - see release-notes.md for full change logs
