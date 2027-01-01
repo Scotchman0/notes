@@ -413,10 +413,10 @@ while test $# -gt 0; do #general while loop to lock behavior surrounding case op
     -lt|--latest) # list all notes in project by creation date - reversed order (latest at bottom)
       if [ -z $workdir ] #not in project
         then
-          # print the list of notes but append the file modified date times and sort reversed order to print latest at the bottom.
+          # print the list of notes but append the file modified date times and sort reversed order. Print date and name, skip owner details/perms.
           ls --color --group-directories-first -lrt $mypath/$2 | awk '{ s = ""; for (i = 6; i <= NF; i++) s = s $i " "; print s }'
         else
-          # print the list of notes but append the file modified date times and sort reversed order to print latest at the bottom.
+          # print the list of notes but append the file modified date times and sort reversed order. Print date and name, skip owner details/perms.
           echo "you are currently in project $workdir - displaying only local notes, change project to default to see more or use -la"
           ls --color --group-directories-first -lrt $mypath/$workdir/$2 | awk '{ s = ""; for (i = 6; i <= NF; i++) s = s $i " "; print s }'
         fi
