@@ -1,7 +1,7 @@
 # notes
 simple CLI notes-app, for quick-reference on the fly, like TLDR but with your own entries for faster lookup
 
-Feel free to use/modify/share/contribute
+Feel free to use/modify/share/contribute. NO AI was used for this project, and I will reject PRs submitted by AI tools, or appear to be heavily influenced by AI systems. The challenge is the point. 
 
 ~WR/Scotchman0
 
@@ -27,9 +27,11 @@ You can always name the file type yourself if preferred, but file extensions are
 
 - List your projects with: `notes --projects` and select (or create) your project with `notes --project <project-name>`
 
-- Move a file from one project to another with the `--mv` function: `notes --mv <note-name> <target-project>`
+- Move a file from one project to another with the `--mv` function: `notes --mv <note-name> <target-project>` # does not support file rename at this time.
 
-- 
+- Rename notes with the `--rename` function: `notes --rename <note-name-old> <note-name-new>` #does not support file moves at this time.
+
+- Use the `-s|--stats` function to report on word count and line count (v.6.0.1) and list notes by creation date with `notes -lt|--latest`
 
 
 # User modifiable Settings: (run `notes --settings` to modify or edit the file: `~/.notes.conf` directly:)
